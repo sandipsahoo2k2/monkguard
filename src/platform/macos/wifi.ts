@@ -29,19 +29,25 @@ export function parseGateway(netstat: string): string {
   return '';
 }
 
-export const parseMac = (arp: string): string | undefined =>
-  /([0-9a-f]{1,2}(?::[0-9a-f]{1,2}){5})/i.exec(arp)?.[1];
+/** The router's hardware address from the whole address table. Asking for one
+ *  host (`arp -n <ip>`) finds nothing when the entry is tied to an interface
+ *  ("ifscope"), which is how a Mac that is not on its first network port lists it. */
+export function parseMac(arp: string, gateway: string): string | undefined {
+  const line = arp.split('\n').find((candidate) => candidate.includes(`(${gateway})`));
+  return line ? /([0-9a-f]{1,2}(?::[0-9a-f]{1,2}){5})/i.exec(line)?.[1] : undefined;
+}
 
 export async function readNetwork(): Promise<NetworkFingerprint> {
   const gateway = parseGateway(await run('/usr/sbin/netstat', ['-rn', '-f', 'inet'], 5000));
   if (!gateway) return UNKNOWN;
 
-  let mac = parseMac(await run('/usr/sbin/arp', ['-n', gateway], 5000));
+  const readMac = async () => parseMac(await run('/usr/sbin/arp', ['-an'], 5000), gateway);
+  let mac = await readMac();
   if (!mac) {
     // The address table forgets a router it has not spoken to lately, which is
     // exactly the state of a Mac nobody has been using. Speak to it, then look again.
     await run('/sbin/ping', ['-c', '1', '-t', '2', gateway], 4000);
-    mac = parseMac(await run('/usr/sbin/arp', ['-n', gateway], 5000));
+    mac = await readMac();
   }
   if (!mac) return { id: '', gateway };
 
