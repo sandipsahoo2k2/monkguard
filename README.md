@@ -103,6 +103,14 @@ page. Each page shows the address of the Mac it controls, and you can name them
 ("Anya's Mac") so your bookmarks stay apart. Nothing you do on one touches the
 other.
 
+**Several accounts on one Mac?**
+Each account is guarded on its own, so each needs its own `monk install`, with its
+own PIN and limits. Keep one copy of the program for all of them: install it once,
+from your administrator account (`npm install -g monkguard`), then log in to each
+child's account and run only `monk install` there. To update, run
+`npm install -g monkguard@latest` once from your account. Every account's MonkGuard
+notices within a minute and restarts itself on the new version. Nothing to do per child.
+
 **Can my child just quit it?**
 It restarts within seconds. More usefully, you see the gap: *"MonkGuard was not
 running for 6 minutes at 7:12 PM"*. If they know the Mac's admin password they
@@ -152,7 +160,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 91 tests, no real browser or apps needed
+npm install && npm test        # 95 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

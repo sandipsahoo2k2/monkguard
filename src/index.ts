@@ -6,6 +6,7 @@ import { install, paths, uninstall } from './app/install.js';
 import { judgeGame } from './domain/games.js';
 import { policyStatus } from './domain/schedule.js';
 import { buildView } from './server/view.js';
+import { installedVersion, watchForUpdate } from './app/selfUpdate.js';
 import { log, readListeningPort } from './infra/store.js';
 import { run } from './platform/macos/exec.js';
 import { permissions } from './platform/macos/exec.js';
@@ -60,6 +61,11 @@ switch (command) {
         `The admin page moved to port ${port} because ${preferred} was in use.`);
     }
     system.engine.start();
+    watchForUpdate(installedVersion(), installedVersion, (from, to) => {
+      log(`updated ${from} -> ${to}, restarting`);
+      system.store.appendEvent({ kind: 'updated', subject: 'monkguard', detail: `${from} to ${to}` });
+      process.exit(0);                           // launchd starts it again on the new code
+    });
     system.store.appendEvent({
       kind: 'started',
       subject: 'monkguard',
