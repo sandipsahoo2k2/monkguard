@@ -126,6 +126,21 @@ export interface InstallResult {
   /** The port the admin page is answering on, or null if it never started. */
   port: number | null;
   command: string[];
+  /** False when the signed wrapper was asked for but could not run, so plain node is used. */
+  wrapped: boolean;
+}
+
+/** A copy of node only counts if it starts. Homebrew's node loads a separate
+ *  libnode library, so copying the binary alone gives a program that crashes on launch. */
+export const startsUp = async (executable: string): Promise<boolean> =>
+  (await run(executable, ['--version'], 10_000)).startsWith('v');
+
+/** The wrapper if it works, else the node it was copied from. */
+export async function chooseExecutable(
+  wrapper: string | null, plain: string, works: (path: string) => Promise<boolean>,
+): Promise<{ executable: string; wrapped: boolean }> {
+  if (wrapper !== null && await works(wrapper)) return { executable: wrapper, wrapped: true };
+  return { executable: plain, wrapped: false };
 }
 
 export async function install(options: InstallOptions): Promise<InstallResult> {
@@ -133,20 +148,23 @@ export async function install(options: InstallOptions): Promise<InstallResult> {
   if (!existsSync(entry)) throw new Error(`cannot find ${entry}. Run "npm run build" first.`);
 
   await stopService();
-  const executable = options.appBundle
-    ? await createAppBundle(options.signIdentity ?? '-')
-    : process.execPath;
+  const wrapper = options.appBundle ? await createAppBundle(options.signIdentity ?? '-') : null;
+  const { executable, wrapped } = await chooseExecutable(wrapper, process.execPath, startsUp);
+  if (wrapper !== null && !wrapped) {
+    rmSync(BUNDLE_PATH, { recursive: true, force: true });
+    log('the signed wrapper could not run, so plain node is used');
+  }
   const command = [executable, entry, 'run'];
   writeLaunchAgent(command);
   rmSync(join(APP_DIR, LISTENING_FILE), { force: true });     // left over from the last run
   if (options.start === false) {
     log('service installed, starts at next login');
-    return { port: null, command };
+    return { port: null, command, wrapped };
   }
   await startService();
   const port = await waitForAdminPage();
   log(port === null ? 'service installed but not answering' : 'service installed and running');
-  return { port, command };
+  return { port, command, wrapped };
 }
 
 export async function uninstall(purge: boolean): Promise<void> {

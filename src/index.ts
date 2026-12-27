@@ -106,6 +106,10 @@ switch (command) {
       signIdentity: value('sign'),
       start: !atLogin,
     });
+    if (!installed.wrapped && !flag('no-app-bundle')) {
+      console.log('\nThis copy of node cannot be wrapped as its own app (Homebrew\'s cannot), so MonkGuard');
+      console.log('runs on node directly. macOS will ask about Automation for "node" instead of "MonkGuard".');
+    }
     if (atLogin) {
       console.log('\nSet up. MonkGuard starts the next time this account logs in.');
     } else if (installed.port === null) {
