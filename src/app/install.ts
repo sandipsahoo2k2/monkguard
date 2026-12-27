@@ -1,4 +1,4 @@
-import { copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,11 @@ async function createAppBundle(identity: string): Promise<string> {
   mkdirSync(macOSDir, { recursive: true });
 
   const executable = join(macOSDir, 'MonkGuard');
+  // node can be installed read-only (Homebrew does), and the copy inherits that,
+  // so a second install could not overwrite the first. Replace it, don't write over it.
+  rmSync(executable, { force: true });
   copyFileSync(process.execPath, executable);
+  chmodSync(executable, 0o755);
 
   writeFileSync(join(BUNDLE_PATH, 'Contents', 'Info.plist'), `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
