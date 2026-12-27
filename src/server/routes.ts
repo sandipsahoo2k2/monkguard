@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Engine } from '../app/engine.js';
+import { normaliseSite } from '../domain/blockedSites.js';
 import { minutesOfDay } from '../domain/schedule.js';
 import { Config, TimeWindow } from '../domain/types.js';
 import { FileStore } from '../infra/store.js';
@@ -12,6 +13,8 @@ export interface RouteResult {
 }
 
 export type Route = (body: Record<string, unknown>) => RouteResult;
+
+const MAX_OWN_SITES = 200;
 
 function clamp(value: unknown, low: number, high: number, fallback: number): number {
   const number = typeof value === 'number' ? value : Number(value);
@@ -119,6 +122,28 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
 
     'POST /api/rules': (body) => {
       store.update((config) => applyRules(body, config));
+      return view();
+    },
+
+    /** The family's own blocked sites: {add: "example.com"} or {remove: "example.com"}. */
+    'POST /api/sites': (body) => {
+      if (typeof body.remove === 'string') {
+        const gone = body.remove.trim().toLowerCase();
+        store.update((config) => {
+          config.rules.blockedDomains = config.rules.blockedDomains.filter((site) => site !== gone);
+        });
+        store.appendEvent({ kind: 'site_removed', subject: gone, detail: 'taken off the blocked list' });
+        return view();
+      }
+      const site = typeof body.add === 'string' ? normaliseSite(body.add) : null;
+      if (!site) return { status: 400, body: { error: 'Type a site address, like example.com' } };
+      if (store.get().rules.blockedDomains.length >= MAX_OWN_SITES) {
+        return { status: 400, body: { error: `The list is full (${MAX_OWN_SITES} sites). Remove one first.` } };
+      }
+      store.update((config) => {
+        if (!config.rules.blockedDomains.includes(site)) config.rules.blockedDomains.push(site);
+      });
+      store.appendEvent({ kind: 'site_added', subject: site, detail: 'added to the blocked list' });
       return view();
     },
 

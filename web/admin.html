@@ -87,6 +87,21 @@
   .notice { background: #3a2a12; border: 1px solid #5c4420; color: #ffd79a; border-radius: 12px; padding: 12px; margin-bottom: 12px; font-size: 14px; }
   .live { font-size: 14px; color: var(--dim); }
   .live div { padding: 3px 0; }
+  .sitesBox { padding: 12px 0 4px; }
+  .sitesTitle { font-size: 15px; margin: 10px 0 6px; }
+  .sitesTitle small { display: block; color: var(--dim); font-size: 12px; }
+  ul.sites { list-style: none; margin: 0; padding: 0; }
+  ul.sites.scroll { max-height: 240px; overflow: auto; margin-top: 8px; }
+  ul.sites li { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  ul.sites li:last-child { border-bottom: 0; }
+  ul.sites li span { min-width: 0; overflow-wrap: anywhere; }
+  ul.sites li small { display: block; color: var(--dim); font-size: 12px; }
+  .tag { flex: none; font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+  ul.sites button.remove { flex: none; min-height: 34px; padding: 4px 12px; font-size: 13px; }
+  #moreSitesBox input { width: 100%; margin-top: 8px; }
+  .addSite { margin-top: 10px; }
+  .addSite input { flex: 1; min-width: 0; }
+  .addSite button { flex: none; padding: 9px 18px; }
   details summary { cursor: pointer; color: var(--dim); font-size: 13px; text-transform: uppercase; letter-spacing: .07em; }
   details[open] summary { margin-bottom: 12px; }
   #login { position: fixed; inset: 0; background: var(--bg); display: none; place-content: center; padding: 24px; z-index: 10; }
@@ -182,8 +197,21 @@
       <label class="field"><span>Break after watching<small>minutes in a row, 0 = off</small></span><input type="number" id="continuousWatchLimitMin" min="0" max="480"></label>
       <label class="field"><span>Break length<small>minutes</small></span><input type="number" id="forcedBreakMin" min="1" max="120"></label>
       <label class="field"><span>Warn before closing a game<small>seconds</small></span><input type="number" id="gameGraceSeconds" min="5" max="600"></label>
-      <label class="field" style="display:block"><span>Also block these sites<small>comma separated</small></span>
-        <input type="text" id="blockedDomains" placeholder="example.com, anothersite.com" style="margin-top:8px"></label>
+      <div class="sitesBox">
+        <div class="sitesTitle">Blocked sites<small>always stopped during focus time</small></div>
+        <ul class="sites" id="topSites"></ul>
+        <button class="ghost wide" id="moreSitesBtn" type="button"></button>
+        <div id="moreSitesBox" hidden>
+          <input type="text" id="siteSearch" placeholder="Search sites" autocomplete="off" autocapitalize="off">
+          <ul class="sites scroll" id="moreSites"></ul>
+        </div>
+        <div class="sitesTitle" id="mineTitle" hidden>Added by you</div>
+        <ul class="sites" id="mySites"></ul>
+        <div class="row addSite">
+          <input type="text" id="newSite" placeholder="Add a site, like example.com" inputmode="url" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+          <button class="on" id="addSite" type="button">Add</button>
+        </div>
+      </div>
       <button class="wide on" id="saveRules">Save limits</button>
     </details>
   </div>
@@ -531,9 +559,9 @@ function render() {
     for (const key of ['entertainmentVideoBudgetMin','educationalVideoBudgetMin','musicBudgetMin','continuousWatchLimitMin','forcedBreakMin','gameGraceSeconds']) {
       document.getElementById(key).value = d.rules[key];
     }
-    document.getElementById('blockedDomains').value = (d.rules.blockedDomains || []).join(', ');
     limitsFilled = true;
   }
+  renderSites(d.blockedSites);
   document.getElementById('displayName').value = d.displayName || '';
   document.getElementById('displayName').placeholder = (dev.systemName || 'e.g. Anya\'s Mac');
   document.getElementById('blockPageNote').value = d.blockPageNote || '';
@@ -559,12 +587,58 @@ function label(e) {
     app_warning: 'Warned before closing', app_quit: 'Closed an app',
     app_force_quit: 'Force closed an app', verdict: 'Answered',
     mode_changed: 'Mode changed to', temp_unlock: 'Blocking paused',
-    temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated',
+    temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated', site_added: 'Blocked a site', site_removed: 'Unblocked a site',
     unreadable_browser: 'Closed a browser that cannot be checked', login_failed: 'Wrong PIN tried',
     config_edited_externally: 'Settings file edited directly'
   };
   return (map[e.kind] || e.kind) + ' · ' + e.subject + (e.detail ? ' — ' + e.detail : '');
 }
+
+function siteRow(site, remove) {
+  const kind = site.kind === 'game' ? 'Games' : 'Short videos';
+  const name = site.name || site;
+  const sub = site.name && site.name !== site.site ? '<small>' + esc(site.site) + '</small>' : '';
+  return '<li><span>' + esc(site.name ? name : site) + sub + '</span>' +
+    (remove ? '<button class="ghost remove" data-remove="' + esc(site) + '" type="button">Remove</button>'
+            : '<em class="tag">' + kind + '</em>') + '</li>';
+}
+
+/** The lists come from the server, so what is shown is exactly what is blocked. */
+function renderSites(sites) {
+  if (!sites) return;
+  document.getElementById('topSites').innerHTML = sites.top.map(s => siteRow(s, false)).join('');
+  const open = !document.getElementById('moreSitesBox').hidden;
+  document.getElementById('moreSitesBtn').textContent =
+    (open ? 'Hide' : 'Show') + ' ' + sites.more.length + ' more sites';
+  const query = document.getElementById('siteSearch').value.trim().toLowerCase();
+  const shown = sites.more.filter(s => !query || (s.name + ' ' + s.site).toLowerCase().includes(query));
+  document.getElementById('moreSites').innerHTML = shown.length
+    ? shown.map(s => siteRow(s, false)).join('')
+    : '<li class="dim">No site matches. Add it below.</li>';
+  const mine = sites.mine || [];
+  document.getElementById('mineTitle').hidden = mine.length === 0;
+  document.getElementById('mySites').innerHTML = mine.map(s => siteRow(s, true)).join('');
+  document.querySelectorAll('#mySites [data-remove]').forEach(b => b.onclick = async () => {
+    data = await api('/api/sites', { remove: b.dataset.remove });
+    render(); toast('Removed');
+  });
+}
+document.getElementById('moreSitesBtn').onclick = () => {
+  const box = document.getElementById('moreSitesBox');
+  box.hidden = !box.hidden;
+  renderSites(data.blockedSites);
+  if (!box.hidden) document.getElementById('siteSearch').focus();
+};
+document.getElementById('siteSearch').oninput = () => renderSites(data.blockedSites);
+async function addSite() {
+  const input = document.getElementById('newSite');
+  if (!input.value.trim()) return;
+  data = await api('/api/sites', { add: input.value });
+  input.value = '';
+  render(); toast('Added');
+}
+document.getElementById('addSite').onclick = addSite;
+document.getElementById('newSite').onkeydown = (event) => { if (event.key === 'Enter') addSite(); };
 
 function renderWindows() {
   document.getElementById('windows').innerHTML = windows.map((w, i) =>
@@ -605,7 +679,6 @@ document.getElementById('saveRules').onclick = async () => {
   for (const key of ['entertainmentVideoBudgetMin','educationalVideoBudgetMin','musicBudgetMin','continuousWatchLimitMin','forcedBreakMin','gameGraceSeconds']) {
     body[key] = parseInt(document.getElementById(key).value || '0', 10);
   }
-  body.blockedDomains = document.getElementById('blockedDomains').value.split(',').map(s => s.trim()).filter(Boolean);
   data = await api('/api/rules', body);
   document.getElementById('rulesBox').open = false;
   render(); toast('Limits saved');

@@ -69,6 +69,10 @@ Underneath, one setting decides when it blocks at all:
 weekend mornings, whatever suits. Inside a window nothing is enforced at all.
 Everything outside them is focus time.
 
+**Blocked sites** (under *Limits*) shows the five sites most families care about,
+with the rest of the built-in list one tap away and searchable. Type any site
+address into the box to add your own, and remove it again when you like.
+
 ---
 
 ## What it actually does
@@ -167,7 +171,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 116 tests, no real browser or apps needed
+npm install && npm test        # 126 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

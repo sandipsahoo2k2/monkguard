@@ -1,4 +1,5 @@
 import { Engine } from '../app/engine.js';
+import { defaultBlockedSites } from '../domain/blockedSites.js';
 import { policyStatus } from '../domain/schedule.js';
 import { FileStore } from '../infra/store.js';
 import { deviceIdentity } from '../platform/macos/device.js';
@@ -54,6 +55,7 @@ export function buildView(store: FileStore, engine: Engine): Record<string, unkn
     },
     rules: { ...config.rules, llmApiKey: undefined, hasLLMKey: Boolean(config.rules.llmApiKey) },
     windows: config.windows,
+    blockedSites: { ...defaultBlockedSites(), mine: config.rules.blockedDomains },
     pending: state.pending.map((question) => ({
       bundleId: question.bundleId,
       name: question.name,
