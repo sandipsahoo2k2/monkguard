@@ -167,7 +167,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 104 tests, no real browser or apps needed
+npm install && npm test        # 109 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

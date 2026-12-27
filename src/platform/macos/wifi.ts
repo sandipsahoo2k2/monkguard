@@ -18,14 +18,31 @@ const UNKNOWN: NetworkFingerprint = { id: '', gateway: '' };
  * Location Services. Only a hash of it is kept, so the settings file says
  * nothing about where the family lives.
  */
-export async function readNetwork(): Promise<NetworkFingerprint> {
-  const routes = await run('/usr/sbin/netstat', ['-rn', '-f', 'inet'], 5000);
-  const line = routes.split('\n').find((candidate) => /^default\s/.test(candidate));
-  const gateway = line?.split(/\s+/)[1] ?? '';
-  if (!/^\d+\.\d+\.\d+\.\d+$/.test(gateway)) return UNKNOWN;
+/** The first default route that goes through a router. A Mac with two ways out
+ *  (wifi and a cable, a bridge) also lists defaults that point at "link#12". */
+export function parseGateway(netstat: string): string {
+  for (const line of netstat.split('\n')) {
+    if (!/^default\s/.test(line)) continue;
+    const gateway = line.split(/\s+/)[1] ?? '';
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(gateway)) return gateway;
+  }
+  return '';
+}
 
-  const arp = await run('/usr/sbin/arp', ['-n', gateway], 5000);
-  const mac = /([0-9a-f]{1,2}(?::[0-9a-f]{1,2}){5})/i.exec(arp)?.[1];
+export const parseMac = (arp: string): string | undefined =>
+  /([0-9a-f]{1,2}(?::[0-9a-f]{1,2}){5})/i.exec(arp)?.[1];
+
+export async function readNetwork(): Promise<NetworkFingerprint> {
+  const gateway = parseGateway(await run('/usr/sbin/netstat', ['-rn', '-f', 'inet'], 5000));
+  if (!gateway) return UNKNOWN;
+
+  let mac = parseMac(await run('/usr/sbin/arp', ['-n', gateway], 5000));
+  if (!mac) {
+    // The address table forgets a router it has not spoken to lately, which is
+    // exactly the state of a Mac nobody has been using. Speak to it, then look again.
+    await run('/sbin/ping', ['-c', '1', '-t', '2', gateway], 4000);
+    mac = parseMac(await run('/usr/sbin/arp', ['-n', gateway], 5000));
+  }
   if (!mac) return { id: '', gateway };
 
   return {
@@ -39,7 +56,8 @@ let checkedAt = 0;
 
 /** Cached, because the answer only changes when somebody moves house or cafe. */
 export async function currentNetwork(maxAgeMs = 30_000): Promise<NetworkFingerprint> {
-  if (Date.now() - checkedAt < maxAgeMs) return current;
+  const age = Date.now() - checkedAt;
+  if (age < (current.id ? maxAgeMs : Math.min(maxAgeMs, 5000))) return current;   // a miss is retried soon
   current = await readNetwork();
   checkedAt = Date.now();
   return current;
