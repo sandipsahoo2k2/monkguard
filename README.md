@@ -104,12 +104,19 @@ page. Each page shows the address of the Mac it controls, and you can name them
 other.
 
 **Several accounts on one Mac?**
-Each account is guarded on its own, so each needs its own `monk install`, with its
-own PIN and limits. Keep one copy of the program for all of them: install it once,
-from your administrator account (`npm install -g monkguard`), then log in to each
-child's account and run only `monk install` there. To update, run
-`npm install -g monkguard@latest` once from your account. Every account's MonkGuard
-notices within a minute and restarts itself on the new version. Nothing to do per child.
+Each account is guarded on its own, with its own PIN and limits. From your
+administrator account, one command sets up as many as you like. You do not need
+to log in as each child:
+
+```bash
+sudo env PATH="$PATH" npx monkguard@latest install-for anya ravi
+```
+
+It puts one copy of MonkGuard where only an administrator can change it, sets up
+each account, and prints each PIN to you. To update later, run the same command
+again. An account that is logged out is set up to start the next time they log
+in. The first time it reads a browser tab, macOS asks that account to allow
+Automation: the child clicks OK once, or you do it while logged in as them.
 
 **Can my child just quit it?**
 It restarts within seconds. More usefully, you see the gap: *"MonkGuard was not
@@ -160,7 +167,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 95 tests, no real browser or apps needed
+npm install && npm test        # 100 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

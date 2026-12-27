@@ -3,6 +3,7 @@ import { buildSystem } from './app/wiring.js';
 import { macNotifier } from './platform/macos/notifier.js';
 import { AdminServer } from './server/http.js';
 import { install, paths, uninstall } from './app/install.js';
+import { SHARED_DIR, findAccount, publishShared, runInstall, splitArguments } from './app/pushInstall.js';
 import { judgeGame } from './domain/games.js';
 import { policyStatus } from './domain/schedule.js';
 import { buildView } from './server/view.js';
@@ -99,11 +100,15 @@ switch (command) {
 
     const preferred = system.store.get().serverPort;
 
+    const atLogin = flag('at-login');
     const installed = await install({
       appBundle: !flag('no-app-bundle'),
       signIdentity: value('sign'),
+      start: !atLogin,
     });
-    if (installed.port === null) {
+    if (atLogin) {
+      console.log('\nSet up. MonkGuard starts the next time this account logs in.');
+    } else if (installed.port === null) {
       console.log(`\nInstalled, but the admin page did not start. Check ${paths.LOG_DIR}/monkguard.log`);
     } else {
       console.log('\nMonkGuard is running, and starts again every time this Mac logs in.');
@@ -133,6 +138,28 @@ switch (command) {
     const port = readListeningPort();
     if (port === null) console.log('The admin page has not started yet. Run: monk install');
     else await printAddresses(port);
+    break;
+  }
+
+  /** An administrator sets MonkGuard up inside another account, without logging in as them. */
+  case 'install-for': {
+    const { names, passthrough } = splitArguments(args);
+    if (names.length === 0) {
+      console.error('usage: sudo monk install-for <account> [more accounts] [--pin <pin>] [--this-mac-only]');
+      process.exit(1);
+    }
+    if (process.getuid?.() !== 0) {
+      console.error(`This needs an administrator. Run it again as:\n\n  sudo monk install-for ${args.join(' ')}\n`);
+      process.exit(1);
+    }
+    const accounts = [];
+    for (const name of names) accounts.push(await findAccount(name));   // fail before changing anything
+    const entry = await publishShared();
+    console.log(`MonkGuard copied to ${SHARED_DIR}, which only an administrator can change.`);
+    for (const account of accounts) {
+      console.log(`\n— ${account.name}${account.loggedIn ? '' : ' (not logged in: starts at their next login)'}`);
+      if (runInstall(account, process.execPath, entry, passthrough) !== 0) process.exitCode = 1;
+    }
     break;
   }
 
@@ -212,6 +239,9 @@ switch (command) {
       --port <port>           preferred admin page port (default 8787)
       --no-app-bundle         run node directly instead of the signed wrapper
       --sign <identity>       codesign with a Developer ID instead of ad-hoc
+  sudo monk install-for <account> [more accounts]
+                              an administrator sets it up inside other accounts, and
+                              running it again later updates them all
   monk run                    run in the foreground (what the login service calls)
   monk address                where to open the admin page
   monk probe                  one detection pass, printed

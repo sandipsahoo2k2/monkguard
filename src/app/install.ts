@@ -113,6 +113,9 @@ export interface InstallOptions {
   signIdentity?: string;
   port?: number;
   pin?: string;
+  /** False when the account is not logged in: set everything up, but leave
+   *  starting it to that account's next login. */
+  start?: boolean;
 }
 
 export interface InstallResult {
@@ -132,6 +135,10 @@ export async function install(options: InstallOptions): Promise<InstallResult> {
   const command = [executable, entry, 'run'];
   writeLaunchAgent(command);
   rmSync(join(APP_DIR, LISTENING_FILE), { force: true });     // left over from the last run
+  if (options.start === false) {
+    log('service installed, starts at next login');
+    return { port: null, command };
+  }
   await startService();
   const port = await waitForAdminPage();
   log(port === null ? 'service installed but not answering' : 'service installed and running');
