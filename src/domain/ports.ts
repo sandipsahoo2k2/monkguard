@@ -11,7 +11,8 @@ export interface Notifier {
 
 export interface TabController {
   redirect(tab: TabObservation, url: string): Promise<void> | void;
-  close(tab: TabObservation): Promise<void> | void;
+  /** Closes the tab only if it still shows the page that was seen. False when it has moved on. */
+  close(tab: TabObservation): Promise<boolean | void> | boolean | void;
 }
 
 export interface AppController {

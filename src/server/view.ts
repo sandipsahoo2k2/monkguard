@@ -63,6 +63,7 @@ export function buildView(store: FileStore, engine: Engine): Record<string, unkn
       reasons: question.reasons,
     })),
     live: engine.live,
+    running: engine.banned.map(({ id, name, where, why }) => ({ id, name, where, why })),
     events: state.events.slice(0, 40),
     downtime: state.downtime.slice(0, 5),
     permissionProblems: permissions.current(),

@@ -1,5 +1,6 @@
 import { Action, BlockReason } from '../domain/actions.js';
 import { AppController, Clock, Notifier, StateStore, TabController } from '../domain/ports.js';
+import { BannedTarget } from '../domain/running.js';
 import { TabObservation } from '../domain/types.js';
 
 const SENTENCES: Record<BlockReason, (detail: string) => string> = {
@@ -8,6 +9,9 @@ const SENTENCES: Record<BlockReason, (detail: string) => string> = {
   budget: () => "Today's video time is used up.",
   break: (detail) => `Time for a break — ${detail}`,
 };
+
+/** How long an app gets to quit by itself after the admin closes it. */
+const FORCE_AFTER_MS = 8000;
 
 const tabKey = (tab: TabObservation): string => `${tab.browser}|${tab.windowIndex}|${tab.tabIndex}`;
 
@@ -113,6 +117,36 @@ export class ActionExecutor {
     await this.tabs.redirect(action.tab, this.blockPageUrl(action.reason, action.detail, action.until));
     this.state.appendEvent({ kind: action.eventKind, subject: action.subject, detail: action.detail });
     await this.notify(strikeKey, SENTENCES[action.reason](action.detail), 120_000);
+  }
+
+  /**
+   * The admin said close it, so there is no warning and no countdown. An app is
+   * asked to quit the polite way and stopped for good a few seconds later if it
+   * ignores that. Says whether anything was closed.
+   */
+  async closeNow(target: BannedTarget): Promise<boolean> {
+    if (target.type === 'tab') {
+      const closed = (await this.tabs.close(target.tab)) !== false;
+      if (closed) {
+        this.state.appendEvent({
+          kind: 'admin_closed_tab', subject: target.tab.title.trim() || target.tab.url,
+          detail: 'closed from the admin page',
+        });
+      }
+      return closed;
+    }
+
+    const { app } = target;
+    if (!this.apps.isRunning(app.pid)) return false;
+    const outcome = await this.apps.quit(app);
+    if (outcome === 'failed') return false;
+    this.state.appendEvent({ kind: 'app_quit', subject: app.name, detail: 'closed from the admin page' });
+    setTimeout(() => {
+      if (!this.apps.isRunning(app.pid)) return;
+      this.apps.forceQuit(app);
+      this.state.appendEvent({ kind: 'app_force_quit', subject: app.name, detail: 'it did not quit when asked' });
+    }, FORCE_AFTER_MS).unref?.();
+    return true;
   }
 
   /** Warn, wait, ask politely, and only then insist. */

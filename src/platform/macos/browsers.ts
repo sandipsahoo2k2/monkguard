@@ -139,12 +139,21 @@ tell application "${tab.browser}"
     end try
 end tell`);
   },
+  /** Tab numbers shift when the kid opens or closes one, so the page is checked
+   *  first and a different tab is never closed by mistake. */
   async close(tab) {
-    await osascript(`
+    const seen = tab.url.replace(/["\\]/g, '');
+    const result = await osascript(`
 tell application "${tab.browser}"
     try
-        close tab ${tab.tabIndex} of window ${tab.windowIndex}
+        set t to tab ${tab.tabIndex} of window ${tab.windowIndex}
+        if ((URL of t) as text) is "${seen}" then
+            close t
+            return "closed"
+        end if
     end try
+    return "moved"
 end tell`);
+    return result.ok && result.stdout.trim() === 'closed';
   },
 };

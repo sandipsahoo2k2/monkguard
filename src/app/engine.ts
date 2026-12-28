@@ -2,6 +2,7 @@ import { ContentClassifier } from '../domain/classifier.js';
 import { judgeGame } from '../domain/games.js';
 import { isMusicTime } from '../domain/music.js';
 import { READABLE_BROWSERS } from '../domain/patterns.js';
+import { bannedRunning, RunningBan } from '../domain/running.js';
 import { policyStatus } from '../domain/schedule.js';
 import {
   AppLister, Clock, ConfigStore, Housekeeping, ProbeReader, StateStore, TabLister,
@@ -37,6 +38,7 @@ export class Engine {
   private lastConfigCheck = 0;
   private wasEnforcing = false;
   private liveLines: string[] = [];
+  private runningBans: RunningBan[] = [];
 
   constructor(private readonly deps: EngineDeps) {}
 
@@ -47,6 +49,24 @@ export class Engine {
 
   get live(): string[] {
     return this.liveLines;
+  }
+
+  /** Banned apps and tabs that are open right now, as of the last look. */
+  get banned(): RunningBan[] {
+    return this.runningBans;
+  }
+
+  /**
+   * Closes one of the banned things the page is showing. Only something on that
+   * list can be closed: the page names an item, never a process of its own
+   * choosing, so it cannot be used to stop anything else on the Mac.
+   */
+  async closeBanned(id: string): Promise<boolean> {
+    const item = this.runningBans.find((ban) => ban.id === id);
+    if (!item) return false;
+    const closed = await this.deps.executor.closeNow(item.target);
+    if (closed) this.runningBans = this.runningBans.filter((ban) => ban.id !== id);
+    return closed;
   }
 
   private async safeTick(): Promise<void> {
@@ -229,5 +249,6 @@ export class Engine {
       if (tab.active && verdict.kind !== 'other') lines.push(`${verdict.kind}: ${verdict.label}`);
     }
     this.liveLines = lines.slice(0, 6);
+    this.runningBans = bannedRunning(snapshot, this.deps.rules);
   }
 }

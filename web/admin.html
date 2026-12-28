@@ -164,6 +164,12 @@
   <div id="pendingWrap"></div>
 
   <div class="card">
+    <div class="modeLabel">Banned and open right now</div>
+    <ul class="sites" id="runningList"></ul>
+    <div class="dim" id="runningNone">Nothing banned is open.</div>
+  </div>
+
+  <div class="card">
     <h2>Today</h2>
     <div class="stats">
       <div class="stat"><b id="entMin">0</b><span>min fun video</span><div class="bar"><i id="entBar"></i></div></div>
@@ -530,6 +536,13 @@ function render() {
   const live = (d.live || []).map(l => '<div>' + esc(l) + '</div>').join('');
   document.getElementById('live').innerHTML = live ? 'On screen now:' + live : '';
 
+  const running = d.running || [];
+  document.getElementById('runningNone').hidden = running.length > 0;
+  document.getElementById('runningList').innerHTML = running.map(r =>
+    '<li><span>' + esc(r.name) + '<small>' + esc(r.where) + (r.why ? ' \u00b7 ' + esc(r.why) : '') + '</small></span>' +
+    '<button class="bad remove" data-close="' + esc(r.id) + '">Close</button></li>').join('');
+  document.querySelectorAll('#runningList button').forEach(b => b.onclick = () => closeRunning(b));
+
   document.getElementById('entMin').textContent = d.today.entertainmentMin;
   document.getElementById('eduMin').textContent = d.today.educationalMin;
   document.getElementById('musicMin').textContent = d.today.musicMin;
@@ -585,7 +598,7 @@ function label(e) {
     blocked_browser_game: 'Stopped a game site', blocked_budget: 'Video time used up',
     forced_break: 'Break enforced', throttle: 'Watched too long in a row',
     app_warning: 'Warned before closing', app_quit: 'Closed an app',
-    app_force_quit: 'Force closed an app', verdict: 'Answered',
+    app_force_quit: 'Force closed an app', admin_closed_tab: 'Closed a tab', verdict: 'Answered',
     mode_changed: 'Mode changed to', temp_unlock: 'Blocking paused',
     temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated', site_added: 'Blocked a site', site_removed: 'Unblocked a site',
     unreadable_browser: 'Closed a browser that cannot be checked', login_failed: 'Wrong PIN tried',
@@ -750,6 +763,14 @@ document.getElementById('trustNetwork').onclick = async () => {
   render(); toast('This network is now the home network');
 };
 document.getElementById('logout').onclick = async () => { await api('/api/logout', {}); showLogin('Logged out'); };
+
+async function closeRunning(button) {
+  button.disabled = true; button.textContent = 'Closing\u2026';
+  try {
+    data = await api('/api/close-running', { id: button.dataset.close });
+    render(); toast('Closed');
+  } catch (e) { refresh(); }
+}
 
 async function verdict(bundleId, isGame) {
   data = await api('/api/verdict', { bundleId, isGame });

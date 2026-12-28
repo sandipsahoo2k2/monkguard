@@ -143,7 +143,7 @@ export class AdminServer {
     if (!route) return this.sendJson(response, 404, { error: 'not found' });
 
     const body = request.method === 'POST' ? await AdminServer.readBody(request) : {};
-    const result = route(body);
+    const result = await route(body);
     if (key === 'POST /api/pin' && result.status === 200) this.forgetAllSessions();
     return this.sendJson(response, result.status, result.body);
   }

@@ -10,7 +10,7 @@ function withRoutes(run) {
   const directory = mkdtempSync(join(tmpdir(), 'monk-'));
   try {
     const store = new FileStore(directory);
-    run(store, buildRoutes(store, { live: [] }));
+    run(store, buildRoutes(store, { live: [], banned: [] }));
   } finally {
     rmSync(directory, { recursive: true, force: true });
   }

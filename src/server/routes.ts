@@ -12,7 +12,7 @@ export interface RouteResult {
   body: unknown;
 }
 
-export type Route = (body: Record<string, unknown>) => RouteResult;
+export type Route = (body: Record<string, unknown>) => RouteResult | Promise<RouteResult>;
 
 const MAX_OWN_SITES = 200;
 
@@ -144,6 +144,15 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
         if (!config.rules.blockedDomains.includes(site)) config.rules.blockedDomains.push(site);
       });
       store.appendEvent({ kind: 'site_added', subject: site, detail: 'added to the blocked list' });
+      return view();
+    },
+
+    /** Closes one banned app or tab that is open right now: {id} from the "running" list. */
+    'POST /api/close-running': async (body) => {
+      const id = typeof body.id === 'string' ? body.id : '';
+      if (!id || !(await engine.closeBanned(id))) {
+        return { status: 400, body: { error: 'That is not open any more.' } };
+      }
       return view();
     },
 
