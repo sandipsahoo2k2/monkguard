@@ -1,3 +1,4 @@
+import { funSeconds, zoneEnd } from '../domain/videoZones.js';
 import { Engine } from '../app/engine.js';
 import { defaultBlockedSites } from '../domain/blockedSites.js';
 import { defaultReadingSites } from '../domain/readingSites.js';
@@ -48,7 +49,10 @@ export function buildView(store: FileStore, engine: Engine): Record<string, unkn
     tempUnlockUntil: config.tempUnlockUntil ?? '',
     breakUntil: state.breakUntil ?? '',
     today: {
-      entertainmentMin: toMinutes(state.today.entertainmentSeconds),
+      /** Fun video in the current part of the day, and when the next one starts. */
+      entertainmentMin: toMinutes(funSeconds(state.today)),
+      resetsAt: config.rules.videoResetHours < 24
+        ? zoneEnd(new Date(), config.rules.videoResetHours).toISOString() : '',
       educationalMin: toMinutes(state.today.educationalSeconds),
       musicMin: toMinutes(state.today.musicSeconds),
       shortsBlocked: state.today.shortsBlocked,

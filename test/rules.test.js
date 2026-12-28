@@ -5,6 +5,8 @@ import {
   continuousWatchRule, gameAppsRule, unreadableBrowsersRule,
 } from '../dist/domain/rules/index.js';
 import { app, classified, configWith, snapshot, at } from './helpers.js';
+import { defaultConfig, emptyDay } from '../dist/domain/types.js';
+import { enterZone, funSeconds, zoneEnd } from '../dist/domain/videoZones.js';
 
 const of = (actions, type) => actions.filter((action) => action.type === type);
 
@@ -126,4 +128,40 @@ test('Firefox is closed during focus time because its tabs cannot be read', () =
 test('Safari is not touched by that rule', () => {
   const judged = { app: app({ bundleId: 'com.apple.Safari', name: 'Safari' }), judgement: { verdict: 'notGame', score: 0, reasons: [] } };
   assert.deepEqual(unreadableBrowsersRule.evaluate(snapshot({ apps: [judged] })), []);
+});
+
+test('fun video comes back at the start of each six hour part of the day', () => {
+  const rules = defaultConfig().rules;
+  const usage = { ...emptyDay('2026-01-05'), entertainmentSeconds: 0 };
+  const at = (hour, minute = 0) => new Date(2026, 0, 5, hour, minute);
+  enterZone(usage, at(7), rules);
+  usage.entertainmentSeconds = 30 * 60;
+  enterZone(usage, at(11, 59), rules);
+  assert.equal(funSeconds(usage), 30 * 60);                 // same part: still used up
+  enterZone(usage, at(12), rules);
+  assert.equal(funSeconds(usage), 0);                       // next part: full again
+  assert.equal(usage.entertainmentSeconds, 30 * 60);        // the day's total is kept
+  assert.deepEqual(zoneEnd(at(12), 6), at(18));
+  assert.deepEqual(zoneEnd(at(23), 6), new Date(2026, 0, 6));
+  assert.deepEqual(zoneEnd(at(7), 24), new Date(2026, 0, 6));
+});
+
+test('bought minutes that were not watched come into the next part of the day', () => {
+  const rules = defaultConfig().rules;
+  const usage = emptyDay('2026-01-05');
+  enterZone(usage, new Date(2026, 0, 5, 7), rules);
+  usage.bonusSeconds = 10 * 60;
+  usage.entertainmentSeconds = 34 * 60;                     // 4 of the 10 bought minutes used
+  enterZone(usage, new Date(2026, 0, 5, 13), rules);
+  assert.equal(usage.bonusSeconds, 6 * 60);
+});
+
+test('a used-up part says when the next one starts', () => {
+  const state = snapshot({
+    tabs: [classified('entertainment')],
+    usage: { entertainmentSeconds: 90 * 60, zoneUsedBefore: 60 * 60 },
+  });
+  const [stop] = videoBudgetRule.evaluate(state).filter((a) => a.type === 'stopTab');
+  assert.deepEqual(stop.until, zoneEnd(state.now, 6));
+  assert.equal(stop.detail, 'You have used your 30 minutes of fun video');
 });

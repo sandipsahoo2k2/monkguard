@@ -6,7 +6,7 @@ import { TabObservation } from '../domain/types.js';
 const SENTENCES: Record<BlockReason, (detail: string) => string> = {
   shorts: () => 'Reels and shorts are off during focus time.',
   game: () => 'Games are off during focus time.',
-  budget: () => "Today's video time is used up.",
+  budget: () => 'Video time is used up for now.',
   break: (detail) => `Time for a break — ${detail}`,
 };
 

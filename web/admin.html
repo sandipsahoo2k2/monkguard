@@ -186,7 +186,7 @@
   <div class="card">
     <h2>Today</h2>
     <div class="stats">
-      <div class="stat"><b id="entMin">0</b><span>min fun video</span><div class="bar"><i id="entBar"></i></div></div>
+      <div class="stat"><b id="entMin">0</b><span id="entLabel">min fun video</span><div class="bar"><i id="entBar"></i></div></div>
       <div class="stat"><b id="eduMin">0</b><span>min learning video</span></div>
       <div class="stat"><b id="musicMin">0</b><span>min music</span></div>
       <div class="stat"><b id="shortsBlocked">0</b><span>reels stopped</span></div>
@@ -229,7 +229,12 @@
       <label class="field"><span>Stop games</span><input type="checkbox" id="blockGames"></label>
       <label class="field"><span>Stop browser games</span><input type="checkbox" id="blockBrowserGames"></label>
       <label class="field"><span>Close Firefox, Tor and Opera<small>their tabs cannot be checked</small></span><input type="checkbox" id="blockUnreadableBrowsers"></label>
-      <label class="field"><span>Fun video per day<small>minutes, 0 = none allowed</small></span><input type="number" id="entertainmentVideoBudgetMin" min="0" max="1440"></label>
+      <label class="field"><span>Fun video<small>minutes each time, 0 = none allowed</small></span><input type="number" id="entertainmentVideoBudgetMin" min="0" max="1440"></label>
+      <label class="field"><span>Fun video comes back<small>at 12, 6 am and pm, or at midnight</small></span>
+        <select id="videoResetHours">
+          <option value="6">Every 6 hours</option>
+          <option value="24">Once a day</option>
+        </select></label>
       <label class="field"><span>Learning video per day<small>minutes, 0 = unlimited</small></span><input type="number" id="educationalVideoBudgetMin" min="0" max="1440"></label>
       <label class="field"><span>Songs<small>listening is not screen time</small></span>
         <select id="musicMode">
@@ -614,6 +619,8 @@ function render() {
   document.querySelectorAll('#runningList button').forEach(b => b.onclick = () => closeRunning(b));
 
   document.getElementById('entMin').textContent = d.today.entertainmentMin;
+  document.getElementById('entLabel').textContent = d.today.resetsAt
+    ? 'min fun video, fresh at ' + fmtUntil(d.today.resetsAt) : 'min fun video';
   document.getElementById('eduMin').textContent = d.today.educationalMin;
   document.getElementById('musicMin').textContent = d.today.musicMin;
   document.getElementById('shortsBlocked').textContent = d.today.shortsBlocked;
@@ -640,6 +647,7 @@ function render() {
       document.getElementById(key).checked = d.rules[key];
     }
     document.getElementById('musicMode').value = d.rules.musicMode || 'audio';
+    document.getElementById('videoResetHours').value = String(d.rules.videoResetHours);
     for (const key of ['entertainmentVideoBudgetMin','educationalVideoBudgetMin','musicBudgetMin','continuousWatchLimitMin','forcedBreakMin','gameGraceSeconds']) {
       document.getElementById(key).value = d.rules[key];
     }
@@ -836,6 +844,7 @@ document.getElementById('saveRules').onclick = async () => {
   const body = {};
   for (const key of ['blockShorts','blockGames','blockBrowserGames','blockUnreadableBrowsers']) body[key] = document.getElementById(key).checked;
   body.musicMode = document.getElementById('musicMode').value;
+  body.videoResetHours = Number(document.getElementById('videoResetHours').value);
   for (const key of ['entertainmentVideoBudgetMin','educationalVideoBudgetMin','musicBudgetMin','continuousWatchLimitMin','forcedBreakMin','gameGraceSeconds']) {
     body[key] = parseInt(document.getElementById(key).value || '0', 10);
   }

@@ -117,7 +117,9 @@ During focus time, on that Mac:
   blocked too.
 - **Long video sessions get a break.** After 25 minutes of watching in a row,
   five minutes off, however much daily time is left.
-- **Fun video has a daily limit** (30 minutes to start with). Lessons do not
+- **Fun video has a limit for each part of the day** (30 minutes to start with).
+  The day has four parts of six hours, from midnight, and time left unused does not
+  carry over. You can switch it to one limit a day. Lessons do not
   count against it.
 - **Songs are free.** Listening to music is not screen time, so it is unlimited.
   A music video is watching, so that is counted. You can change which.
@@ -202,7 +204,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 192 tests, no real browser or apps needed
+npm install && npm test        # 195 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

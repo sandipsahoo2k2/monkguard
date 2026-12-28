@@ -57,8 +57,10 @@ export interface Rules {
   blockBrowserGames: boolean;
   /** Close browsers whose tabs cannot be read (Firefox, Tor, Opera) during focus time. */
   blockUnreadableBrowsers: boolean;
-  /** Minutes of non-educational video per day. 0 = none allowed. */
+  /** Minutes of non-educational video in each part of the day. 0 = none allowed. */
   entertainmentVideoBudgetMin: number;
+  /** How long each part is: 6 gives four a day, 24 makes it a daily limit. */
+  videoResetHours: number;
   /** Minutes of educational video per day. 0 = unlimited. */
   educationalVideoBudgetMin: number;
   /** Music is its own thing: something to have on while working, not a video
@@ -145,6 +147,10 @@ export interface DayUsage {
   appSeconds: Record<string, number>;
   coinsEarned: number;
   coinsSpent: number;
+  /** Which part of the day the fun-video limit is counting, and what had already
+   *  been watched today when it began. */
+  zone: string;
+  zoneUsedBefore: number;
   /** Extra fun-video seconds bought with coins today. */
   bonusSeconds: number;
   /** Seconds spent on each reading page today, so no page pays for ever. */
@@ -194,6 +200,7 @@ export function defaultRules(): Rules {
     blockBrowserGames: true,
     blockUnreadableBrowsers: true,
     entertainmentVideoBudgetMin: 30,
+    videoResetHours: 6,
     educationalVideoBudgetMin: 0,
     musicMode: 'audio',
     musicBudgetMin: 0,
@@ -273,6 +280,8 @@ export function emptyDay(day: string): DayUsage {
     coinsEarned: 0,
     coinsSpent: 0,
     bonusSeconds: 0,
+    zone: '',
+    zoneUsedBefore: 0,
     pageSeconds: {},
   };
 }

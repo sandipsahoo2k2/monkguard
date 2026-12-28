@@ -1,3 +1,4 @@
+import { RESET_HOURS_CHOICES } from '../domain/videoZones.js';
 import { randomBytes } from 'node:crypto';
 import { Engine } from '../app/engine.js';
 import { Wallet } from '../domain/ports.js';
@@ -60,6 +61,8 @@ function applyRules(body: Record<string, unknown>, config: Config): void {
   for (const [key, low, high] of numbers) {
     if (key in body) rules[key] = clamp(body[key], low, high, rules[key]);
   }
+  const resetHours = RESET_HOURS_CHOICES.find((hours) => hours === Number(body.videoResetHours));
+  if (resetHours) rules.videoResetHours = resetHours;
   if (Array.isArray(body.blockedDomains)) {
     rules.blockedDomains = (body.blockedDomains as unknown[])
       .filter((item): item is string => typeof item === 'string')
@@ -262,6 +265,7 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
     'POST /api/resetbudget': () => {
       store.stateView.update((state) => {
         state.today.entertainmentSeconds = 0;
+        state.today.zoneUsedBefore = 0;
         state.today.educationalSeconds = 0;
         state.breakUntil = null;
         state.watchStreakStart = null;

@@ -1,5 +1,6 @@
 import { Action, notify, stopTab } from '../actions.js';
 import { countSongAs } from '../music.js';
+import { funSeconds, zoneEnd } from '../videoZones.js';
 import { ClassifiedTab, Rule, Snapshot } from '../snapshot.js';
 
 const COUNTS: ClassifiedTab['verdict']['kind'][] =
@@ -7,14 +8,14 @@ const COUNTS: ClassifiedTab['verdict']['kind'][] =
 
 const isVideo = ({ verdict }: ClassifiedTab): boolean => COUNTS.includes(verdict.kind);
 
-/** Midnight tonight: when a daily budget comes back. */
+/** Midnight tonight: when the learning and music budgets come back. */
 function endOfDay(now: Date): Date {
   const date = new Date(now);
   date.setHours(24, 0, 0, 0);
   return date;
 }
 
-/** The daily caps, one for entertainment and one for learning. */
+/** The caps: fun video per part of the day, learning and music per day. */
 export const videoBudgetRule: Rule = {
   name: 'video-budget',
   evaluate(snapshot: Snapshot): Action[] {
@@ -39,14 +40,18 @@ export const videoBudgetRule: Rule = {
       const limitSeconds = budgetMinutes * 60 + bonus;
       const usedSeconds = asMusic ? snapshot.usage.musicSeconds
         : educational ? snapshot.usage.educationalSeconds
-        : snapshot.usage.entertainmentSeconds;
+        : funSeconds(snapshot.usage);
+      const fun = !asMusic && !educational;
+      const inParts = fun && rules.videoResetHours < 24;
 
       if (usedSeconds >= limitSeconds) {
         actions.push(stopTab({
           tab,
           reason: 'budget',
-          detail: `${budgetMinutes} minutes of ${asMusic ? 'music' : educational ? 'learning' : 'entertainment'} today`,
-          until: endOfDay(snapshot.now),
+          detail: inParts
+            ? `You have used your ${budgetMinutes} minutes of fun video`
+            : `${budgetMinutes} minutes of ${asMusic ? 'music' : educational ? 'learning' : 'entertainment'} today`,
+          until: fun ? zoneEnd(snapshot.now, rules.videoResetHours) : endOfDay(snapshot.now),
           subject: verdict.label,
           eventKind: 'blocked_budget',
         }));
@@ -58,7 +63,7 @@ export const videoBudgetRule: Rule = {
         const minutesLeft = Math.ceil(secondsLeft / 60);
         actions.push(notify(`budget-warning:${verdict.kind}`,
           `About ${minutesLeft} more minute${minutesLeft === 1 ? '' : 's'} of `
-          + `${asMusic ? 'music' : 'video'} today.`, 300_000));
+          + `${asMusic ? 'music' : 'video'} ${inParts ? 'for now' : 'today'}.`, 300_000));
       }
     }
     return actions;

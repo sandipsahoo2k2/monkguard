@@ -273,12 +273,12 @@ test('the menu bar shows a monk and the coins, with where they came from', () =>
   const state = defaultState();
   Object.assign(state.coins, { balance: 12 });
   Object.assign(state.today, { coinsEarned: 8, coinsSpent: 3, entertainmentSeconds: 10 * 60, bonusSeconds: 5 * 60 });
-  const status = coinsStatus(configWith(), state);
+  const status = coinsStatus(configWith(), state, new Date(2026, 0, 5, 13));
   assert.equal(status.title, '🧘 12');
+  assert.match(status.lines.splice(2, 1)[0], /^Fun video left until 6.*: 25 minutes$/);
   assert.deepEqual(status.lines, [
     '12 coins',
     'Earned today: 8 · Spent today: 3',
-    'Fun video left today: 25 minutes',
     '1 coin for every 3 minutes of learning or reading',
   ]);
 });

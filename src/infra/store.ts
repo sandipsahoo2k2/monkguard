@@ -9,6 +9,7 @@ import { ConfigStore, Housekeeping, StateStore } from '../domain/ports.js';
 import {
   Config, Event, State, defaultConfig, defaultState, emptyDay,
 } from '../domain/types.js';
+import { enterZone } from '../domain/videoZones.js';
 
 export const APP_DIR = join(homedir(), 'Library', 'Application Support', 'MonkGuard');
 
@@ -134,11 +135,14 @@ export class FileStore implements ConfigStore, Housekeeping {
   rollDay(): void {
     const today = dayString();
     this.stateView.update((state) => {
-      if (!state.today.day) { state.today = emptyDay(today); return; }
-      if (state.today.day === today) return;
-      state.today = emptyDay(today);
-      state.watchStreakStart = null;
-      state.breakUntil = null;
+      if (!state.today.day) {
+        state.today = emptyDay(today);
+      } else if (state.today.day !== today) {
+        state.today = emptyDay(today);
+        state.watchStreakStart = null;
+        state.breakUntil = null;
+      }
+      enterZone(state.today, new Date(), this.config.rules);
     });
   }
 

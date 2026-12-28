@@ -29,7 +29,7 @@ function escapeHtml(value: string): string {
 const HEADLINES: Record<string, string> = {
   shorts: 'Reels and shorts are off right now',
   game: 'Games are off right now',
-  budget: "Today's video time is used up",
+  budget: 'Video time is used up for now',
   break: 'Time for a short break',
 };
 
