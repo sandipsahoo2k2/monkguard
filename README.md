@@ -4,8 +4,12 @@ Switches off reels, shorts and games on a Mac during the hours you choose, and
 you control it from your phone.
 
 Works for a child's Mac, or for your own when you keep losing an hour to Shorts.
-Nothing goes to the internet, there is no account to make, and nothing is
-charged.
+It runs on your home network (your own intranet): each Mac serves its own admin
+page, which you open from any phone or laptop on the same wifi. There is no
+server to set up, no account to make, and nothing is charged.
+
+**Looking after more than one account or Mac?** See the
+[admin guide](#admin-guide-more-accounts-and-more-macs).
 
 ---
 
@@ -20,6 +24,9 @@ Three steps, a few minutes, on the Mac you want to guard. You need
 npm install -g monkguard
 monk install
 ```
+
+If npm stops with `EACCES`, run `sudo npm install -g monkguard` instead, then
+`monk install` without `sudo`.
 
 It prints a PIN. Write it down — it is the only one you get, and it is not
 stored anywhere you can read later.
@@ -48,6 +55,96 @@ Press **Install as an app** on the page. Your browser does not let a page on you
 wifi install itself, so the button shows where to click: **Install page as app** in
 Chrome, **Add to Dock** in Mac Safari, **Add to Home Screen** on a phone. Open the
 `.local` address first, so the app keeps working when the Mac's IP address changes.
+
+---
+
+## Admin guide: more accounts and more Macs
+
+One copy of MonkGuard guards one macOS account. There is no central server: each
+guarded account has its own PIN, limits and admin page, all on your home network.
+
+```text
+Your phone or laptop --+-- http://anyas-mac.local:8787    (Anya's Mac)
+ (same home wifi)      +-- http://study-mac.local:8787    (the study Mac)
+```
+
+**Each Mac needs**
+
+- [Node.js](https://nodejs.org) 18.17 or newer, installed for all users (the
+  installer from nodejs.org does this).
+- An administrator account for you, and a **standard** account for each child, so
+  they cannot remove it.
+- To be on your home wifi while you install. The network you install on is the
+  one whose devices may open the page.
+
+### Guard a child's account
+
+Log in to your administrator account, open Terminal and run:
+
+```bash
+sudo env PATH="$PATH" npx monkguard@latest install-for anya
+```
+
+- `anya` is the child's short account name (`ls /Users` lists them). Name several
+  to set them up together: `install-for anya ravi`.
+- It asks for your own password, then prints a PIN and an address for each
+  account. Write them down; each PIN is shown once.
+- A second account on the same Mac gets the next free port, such as 8788.
+- An account that is logged out starts at its next login.
+- The first time it reads a browser tab, macOS asks that account whether
+  MonkGuard may control Safari or Chrome. Click **OK** while logged in as them,
+  or have them do it.
+
+It puts one copy of the program in `/usr/local/lib/monkguard`, which only an
+administrator can change.
+
+### Another Mac
+
+Run the same command on that Mac. To do it from your own desk, switch on
+**Remote Login** there (System Settings > General > Sharing), connect with
+`ssh -t yourname@anyas-mac.local`, and run the command in that window.
+
+### Open the admin pages
+
+On any phone or laptop on the same wifi, open `http://<mac-name>.local:<port>`
+and enter that account's PIN. The `.local` address keeps working when the IP
+address changes. Use **Install as an app** to keep each page one click away.
+
+### Update
+
+Run the install command again on each Mac. PINs, settings and coins are kept, and
+running accounts restart on the new version by themselves.
+
+```bash
+sudo env PATH="$PATH" npx --prefer-online monkguard@latest install-for anya
+```
+
+The admin page shows the running version beside its title. If npm says `ETARGET`
+just after a new release, wait a few minutes and try again.
+
+### Address, PIN, removal
+
+An account set up with `install-for` has no `monk` command, so run these from
+your administrator account:
+
+```bash
+# where is its admin page?
+sudo -u anya -H "$(command -v node)" /usr/local/lib/monkguard/dist/index.js address
+
+# forgotten PIN: set a new one
+sudo -u anya -H "$(command -v node)" /usr/local/lib/monkguard/dist/index.js set-pin <new-pin>
+
+# remove it (while they are logged in; add --purge to delete settings too)
+sudo launchctl asuser "$(id -u anya)" sudo -u anya -H "$(command -v node)" /usr/local/lib/monkguard/dist/index.js uninstall
+```
+
+### A phone or laptop cannot open the page
+
+- Check it is on the same wifi as the Mac, not a guest network.
+- New router or wifi name? On the guarded Mac itself, open
+  `http://127.0.0.1:8787` (use that account's port), then **More > Trust the
+  network I am on now**.
+- If the Mac's firewall is on, allow MonkGuard (or `node`) to receive connections.
 
 ---
 
@@ -137,26 +234,9 @@ close it. It asks you, once, with two buttons. Your answer sticks.
 
 ## Questions people ask
 
-**Two children, two Macs?**
-Install it on each. They are completely separate — own PIN, own limits, own
-page. Each page shows the address of the Mac it controls, and you can name them
-("Anya's Mac") so your bookmarks stay apart. Nothing you do on one touches the
-other.
-
-**Several accounts on one Mac?**
-Each account is guarded on its own, with its own PIN and limits. From your
-administrator account, one command sets up as many as you like. You do not need
-to log in as each child:
-
-```bash
-sudo env PATH="$PATH" npx monkguard@latest install-for anya ravi
-```
-
-It puts one copy of MonkGuard where only an administrator can change it, sets up
-each account, and prints each PIN to you. To update later, run the same command
-again. An account that is logged out is set up to start the next time they log
-in. The first time it reads a browser tab, macOS asks that account to allow
-Automation: the child clicks OK once, or you do it while logged in as them.
+**Two children, two Macs, or several accounts?**
+Each is set up and controlled separately. See the
+[admin guide](#admin-guide-more-accounts-and-more-macs).
 
 **Can my child just quit it?**
 It restarts within seconds. More usefully, you see the gap: *"MonkGuard was not
@@ -180,7 +260,8 @@ only on the network you told it is home, so a laptop on a public network cannot
 be poked at by strangers. You do not have to remember to switch anything off.
 
 **I forgot the PIN.**
-On the Mac itself: `monk set-pin 4821`.
+On the Mac itself: `monk set-pin <new-pin>`. For an account you set up with
+`install-for`, see [Address, PIN, removal](#address-pin-removal).
 
 **How do I remove it?**
 `monk uninstall`, or `monk uninstall --purge` to delete its settings
@@ -207,7 +288,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 199 tests, no real browser or apps needed
+npm install && npm test        # 200 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 
