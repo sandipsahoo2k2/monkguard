@@ -25,6 +25,8 @@ export interface EngineDeps {
   executor: ActionExecutor;
   rules: Rule[];
   log: (message: string) => void;
+  /** Shown the moment after every look, in free time too. Changes nothing. */
+  nudger?: { look(snapshot: Snapshot): void };
 }
 
 /**
@@ -101,6 +103,7 @@ export class Engine {
       this.recordFrontmostApp(snapshot);
       this.publishLive(snapshot);
       this.expireStreak();
+      this.deps.nudger?.look(snapshot);
       return;
     }
     this.wasEnforcing = true;
@@ -111,6 +114,7 @@ export class Engine {
     await executor.run(rules.flatMap((rule) => rule.evaluate(fresh)));
     this.recordFrontmostApp(snapshot);
     this.publishLive(snapshot);
+    this.deps.nudger?.look(snapshot);
   }
 
   // --- gathering -----------------------------------------------------------
@@ -132,7 +136,8 @@ export class Engine {
       (browser) => browser.bundleId === front?.app.bundleId,
     );
 
-    const observedTabs = policy.enforcing ? await tabs.list() : [];
+    // In free time the tabs are read only for the messages; no rule runs on them.
+    const observedTabs = policy.enforcing || current.messages.length > 0 ? await tabs.list() : [];
     const classified: ClassifiedTab[] = [];
     for (const tab of observedTabs) {
       const verdict = await classifier.classify(tab, current);

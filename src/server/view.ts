@@ -72,6 +72,7 @@ export function buildView(store: FileStore, engine: Engine): Record<string, unkn
       minutesPerCoin: config.coins.minutesPerCoin,
       readingSites: { defaults: defaultReadingSites(), mine: config.coins.readingSites },
     },
+    messages: config.messages,
     live: engine.live,
     running: engine.banned.map(({ id, name, where, why }) => ({ id, name, where, why })),
     events: state.events.slice(0, 40),

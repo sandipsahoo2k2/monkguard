@@ -11,9 +11,11 @@ import { MenuBar } from '../platform/macos/menuBar.js';
 import { macTabController, macTabLister } from '../platform/macos/browsers.js';
 import { macNotifier } from '../platform/macos/notifier.js';
 import { macProbeReader } from '../platform/macos/probes.js';
+import { macToaster } from '../platform/macos/toast.js';
 import { coinsStatus } from './coinsStatus.js';
 import { Engine } from './engine.js';
 import { ActionExecutor } from './executor.js';
+import { Nudger } from './nudger.js';
 import { StatusFeed } from './statusFeed.js';
 import { CoinWallet } from './wallet.js';
 
@@ -90,6 +92,7 @@ export function buildSystem(options: { directory?: string } = {}): System {
     executor,
     rules: RULES,
     log,
+    nudger: new Nudger(store, state, macToaster, systemClock),
   });
 
   const statusFeed = new StatusFeed(

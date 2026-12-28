@@ -105,3 +105,8 @@ export interface StatusDisplay {
   /** `null` takes it off the screen. */
   show(status: MenuStatus | null): void;
 }
+
+/** A short message put on the screen that goes away by itself. */
+export interface Toaster {
+  show(message: string): void;
+}

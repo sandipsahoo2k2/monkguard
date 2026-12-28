@@ -28,6 +28,8 @@ export interface Config {
   /** An optional line on the block page. Leave it empty for the default. */
   blockPageNote: string;
   coins: CoinSettings;
+  /** Encouraging words shown on screen, in turn. None at all switches them off. */
+  messages: string[];
 }
 
 /** Useful time earns coins; one coin buys one minute of fun video. */
@@ -147,6 +149,14 @@ export interface DayUsage {
   bonusSeconds: number;
 }
 
+/** How far along the next encouraging message is. */
+export interface NudgeProgress {
+  funSeconds: number;
+  lastShownAt: string | null;
+  /** Which message comes next. */
+  next: number;
+}
+
 /** Kept across days: coins do not vanish at midnight. */
 export interface Purse {
   balance: number;
@@ -172,6 +182,7 @@ export interface State {
   lastHeartbeat: string | null;
   downtime: Event[];
   coins: Purse;
+  nudge: NudgeProgress;
 }
 
 export function defaultRules(): Rules {
@@ -198,6 +209,17 @@ export function defaultCoins(): CoinSettings {
   return { minutesPerCoin: 3, readingSites: [] };
 }
 
+export function defaultMessages(): string[] {
+  return [
+    'You are the creator of your future.',
+    "Time is valuable. Don't waste your future on this.",
+    'Read something good and earn a coin.',
+    'A learning video earns coins. Try one next.',
+    'Good work today makes a big tomorrow.',
+    'Is this what you wanted to do today?',
+  ];
+}
+
 export function defaultConfig(): Config {
   return {
     version: 1,
@@ -219,6 +241,7 @@ export function defaultConfig(): Config {
     displayName: '',
     blockPageNote: '',
     coins: defaultCoins(),
+    messages: defaultMessages(),
   };
 }
 
@@ -232,6 +255,7 @@ export function defaultState(): State {
     lastHeartbeat: null,
     downtime: [],
     coins: { balance: 0, progressSeconds: 0 },
+    nudge: { funSeconds: 0, lastShownAt: null, next: 0 },
   };
 }
 

@@ -199,6 +199,18 @@
   </div>
 
   <div class="card">
+    <details>
+      <summary>Messages</summary>
+      <p class="dim" style="margin-top:0">Shown one at a time at the top right of the Mac: after every 5 minutes of fun video or games, and when something blocked is opened. Remove them all to switch this off.</p>
+      <ul class="sites" id="messageList"></ul>
+      <div class="row addSite">
+        <input type="text" id="newMessage" maxlength="120" placeholder="Write an encouraging message">
+        <button class="on" id="addMessage" type="button">Add</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
     <details id="rulesBox">
       <summary>Limits</summary>
       <label class="field"><span>Stop reels and shorts</span><input type="checkbox" id="blockShorts"></label>
@@ -577,6 +589,7 @@ function render() {
   }
   drawBlockedSites();
   renderCoins(d.coins);
+  renderMessages(d.messages || []);
   document.getElementById('displayName').value = d.displayName || '';
   document.getElementById('displayName').placeholder = (dev.systemName || 'e.g. Anya\'s Mac');
   document.getElementById('blockPageNote').value = d.blockPageNote || '';
@@ -709,6 +722,25 @@ document.getElementById('minutesPerCoin').onchange = async (event) => {
   data = await api('/api/coins', { minutesPerCoin: parseInt(event.target.value, 10) });
   render(); toast('Saved');
 };
+
+function renderMessages(messages) {
+  const list = document.getElementById('messageList');
+  list.innerHTML = messages.map((m, i) =>
+    '<li><span>' + esc(m) + '</span><button class="ghost remove" data-index="' + i + '" type="button">Remove</button></li>').join('');
+  list.querySelectorAll('button').forEach(b => b.onclick = async () => {
+    data = await api('/api/messages', { remove: data.messages[Number(b.dataset.index)] });
+    render(); toast('Removed');
+  });
+}
+async function addMessage() {
+  const input = document.getElementById('newMessage');
+  if (!input.value.trim()) return;
+  data = await api('/api/messages', { add: input.value });
+  input.value = '';
+  render(); toast('Added');
+}
+document.getElementById('addMessage').onclick = addMessage;
+document.getElementById('newMessage').onkeydown = (event) => { if (event.key === 'Enter') addMessage(); };
 
 function renderWindows() {
   document.getElementById('windows').innerHTML = windows.map((w, i) =>

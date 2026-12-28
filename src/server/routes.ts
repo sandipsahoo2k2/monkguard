@@ -80,6 +80,8 @@ function applyRules(body: Record<string, unknown>, config: Config): void {
 
 const MAX_OWN_SITES = 200;
 const MOST_MINUTES_PER_COIN = 10;
+const MOST_MESSAGES = 20;
+const LONGEST_MESSAGE = 120;
 
 /** Adding to and removing from a list of site addresses, one way for every such list. */
 function siteEditor(
@@ -172,6 +174,24 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
       store.update((config) => {
         config.coins.minutesPerCoin = clamp(body.minutesPerCoin, 0, MOST_MINUTES_PER_COIN, config.coins.minutesPerCoin);
       });
+      return view();
+    },
+
+    /** The encouraging messages: {add: "words"} or {remove: "words"}. */
+    'POST /api/messages': (body) => {
+      if (typeof body.remove === 'string') {
+        const gone = body.remove;
+        store.update((config) => { config.messages = config.messages.filter((message) => message !== gone); });
+        return view();
+      }
+      const message = typeof body.add === 'string'
+        ? body.add.replace(/\s+/g, ' ').trim().slice(0, LONGEST_MESSAGE)
+        : '';
+      if (!message) return { status: 400, body: { error: 'Type a message first.' } };
+      if (store.get().messages.length >= MOST_MESSAGES) {
+        return { status: 400, body: { error: `The list is full (${MOST_MESSAGES}). Remove one first.` } };
+      }
+      store.update((config) => { if (!config.messages.includes(message)) config.messages.push(message); });
       return view();
     },
 

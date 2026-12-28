@@ -81,6 +81,11 @@ video is used up, the block page lets your child spend coins on more minutes. A 
 🧘 counter in the menu bar shows the balance; it has no Quit entry. Coins never buy
 reels, games or breaks, and a paused video or a child who walked away earns nothing.
 
+**Messages** are a gentle word at the top right of the screen, such as "You are the
+creator of your future": one after every 5 minutes of fun video or games (free time
+included), and one when something blocked is opened. It closes itself after a few
+seconds. Change the words on the admin page, or remove them all to switch it off.
+
 **Banned and open right now** lists every banned app and tab that is open on the
 Mac at this moment: a game, Firefox, a reel, a game site in a browser tab. Press
 **Close** and it is closed straight away. Only what is on that list can be closed,
@@ -184,7 +189,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 174 tests, no real browser or apps needed
+npm install && npm test        # 186 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

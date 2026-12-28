@@ -1,6 +1,6 @@
 {
   "name": "monkguard",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "description": "MonkGuard: calm focus for your Mac. Stops reels, shorts and games during focus hours, limits long video sessions, and is controlled from your phone on the home wifi. No cloud, no accounts, no dependencies.",
   "type": "module",
   "bin": {
