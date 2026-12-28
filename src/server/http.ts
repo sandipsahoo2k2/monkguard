@@ -11,6 +11,7 @@ import { allowedHosts, hostIsAllowed, isLoopback, isOnOurNetwork } from '../infr
 import { currentNetwork } from '../platform/macos/wifi.js';
 import { listenOnFreePort } from '../infra/ports.js';
 import { FileStore, log } from '../infra/store.js';
+import { publicFile } from './appFiles.js';
 import { adminPage, blockedPage, CoinOffer } from './pages.js';
 import { buildKidRoutes, buildRoutes } from './routes.js';
 
@@ -25,7 +26,8 @@ const NONCE_LIFETIME_MS = 120_000;
 const SECURITY_HEADERS: Record<string, string> = {
   'content-security-policy':
     "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; "
-    + "img-src data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'",
+    + "img-src 'self' data:; manifest-src 'self'; connect-src 'self'; form-action 'none'; "
+    + "frame-ancestors 'none'; base-uri 'none'",
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'no-referrer',
   'x-frame-options': 'DENY',
@@ -126,6 +128,11 @@ export class AdminServer {
 
     // The pages a blocked browser lands on, and the login: no cookie needed.
     if (key === 'GET /' || key === 'GET /index.html') return this.sendHtml(response, adminPage());
+    const file = request.method === 'GET' ? publicFile(url.pathname) : null;
+    if (file) {
+      response.writeHead(200, { 'content-type': file.type, 'content-length': file.body.length, ...SECURITY_HEADERS });
+      return void response.end(file.body);
+    }
     if (key === 'GET /blocked') {
       const reason = url.searchParams.get('reason') ?? '';
       return this.sendHtml(response, blockedPage(

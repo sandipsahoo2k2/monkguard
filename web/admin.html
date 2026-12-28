@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark light">
 <title>MonkGuard</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="theme-color" content="#0f1216">
 <style>
   :root {
     --bg: #0f1216; --card: #181d24; --line: #262d37; --text: #eef2f7;
@@ -124,9 +128,17 @@
     button.bad { background: #fbe0e0; border-color: #efb7b7; }
     .notice { background: #fff4e0; border-color: #f0dcae; color: #6a4a06; }
   }
+  #login { grid-template-columns: minmax(0, 320px); }
+  .install { margin-bottom: 12px; }
+  .install p { margin: 8px 0 0; font-size: 14px; }
 </style>
 </head>
 <body>
+
+<div id="install" class="install" hidden>
+  <button id="installBtn" class="wide">&#11015; Install as an app</button>
+  <div id="installSteps" class="card" hidden></div>
+</div>
 
 <div id="login">
   <div class="card">
@@ -279,6 +291,45 @@
 <div class="toast" id="toast"></div>
 
 <script>
+// Installing as an app. A page may only do it by itself on localhost or https; anywhere
+// else the browser keeps that in its own menu, so the button says where to find it.
+(function () {
+  if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
+  const box = document.getElementById('install');
+  const button = document.getElementById('installBtn');
+  const steps = document.getElementById('installSteps');
+  let offer = null;
+  addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); offer = event; });
+  addEventListener('appinstalled', () => { box.hidden = true; });
+
+  function whereInTheMenu() {
+    const agent = navigator.userAgent;
+    if (/iPad|iPhone|iPod/.test(agent) || (/Macintosh/.test(agent) && navigator.maxTouchPoints > 1)) {
+      return 'Tap <b>Share</b>, then <b>Add to Home Screen</b>.';
+    }
+    if (/Android/.test(agent)) return 'Tap <b>&#8942;</b>, then <b>Add to Home screen</b>.';
+    if (/Edg\//.test(agent)) return 'Click <b>&#8943;</b> at the top right, then <b>Apps</b>, then <b>Install this site as an app</b>.';
+    if (/Chrome\//.test(agent)) return 'Click <b>&#8942;</b> at the top right, then <b>Cast, save and share</b>, then <b>Install page as app</b>.';
+    if (/Safari\//.test(agent)) return 'In the menu bar choose <b>File</b>, then <b>Add to Dock</b>.';
+    return 'This browser cannot install pages. Open this address in Chrome or Safari.';
+  }
+
+  button.onclick = async () => {
+    if (offer) {
+      offer.prompt();
+      offer = null;
+      return;
+    }
+    const byNumber = /^[0-9.]+$/.test(location.hostname) && location.hostname !== '127.0.0.1';
+    steps.innerHTML = '<p>' + whereInTheMenu() + '</p>' + (byNumber
+      ? '<p class="dim">Better: first open the address ending in .local, shown under the title after you log in. '
+        + 'The app then keeps working when the Mac gets a new number.</p>'
+      : '');
+    steps.hidden = !steps.hidden;
+  };
+  box.hidden = false;
+})();
+
 // SHA-256, HMAC and PBKDF2, written out because window.crypto.subtle only
 // exists on https or localhost, and the whole point here is a phone on the
 // wifi talking plain http to this Mac. Small enough to read and check.
@@ -421,9 +472,17 @@ async function api(path, body) {
   return json;
 }
 
+/** The login screen covers the page, so the install button goes wherever we are. */
+function showScreen(name) {
+  const install = document.getElementById('install');
+  document.getElementById('login').style.display = name === 'login' ? 'grid' : 'none';
+  document.getElementById('app').hidden = name !== 'app';
+  if (name === 'login') document.getElementById('login').appendChild(install);
+  else document.getElementById('app').insertBefore(install, document.getElementById('notices'));
+}
+
 function showLogin(msg) {
-  document.getElementById('login').style.display = 'grid';
-  document.getElementById('app').hidden = true;
+  showScreen('login');
   if (msg) document.getElementById('loginMsg').textContent = msg;
 }
 
@@ -443,8 +502,7 @@ document.getElementById('loginBtn').onclick = async () => {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) { message.textContent = body.error || 'Wrong PIN'; return; }
-    document.getElementById('login').style.display = 'none';
-    document.getElementById('app').hidden = false;
+    showScreen('app');
     document.getElementById('pin').value = '';
     refresh();
   } catch (e) {
@@ -874,8 +932,7 @@ function esc(s) {
 async function refresh() {
   try {
     data = await api('/api/status');
-    document.getElementById('app').hidden = false;
-    document.getElementById('login').style.display = 'none';
+    showScreen('app');
     render();
   } catch (e) { /* login shown */ }
 }
