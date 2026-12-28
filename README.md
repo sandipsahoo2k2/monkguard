@@ -6,10 +6,8 @@ Switches off reels, shorts and games on a Mac during the hours you choose, and
 you control it from your phone.
 
 > **No cloud. No account. No telemetry. Free.**
-> Your settings and history never leave your Mac, and unless you choose otherwise
-> the admin page answers only on your home network. The one thing it asks the internet for is a YouTube
-> video's title, to tell a lesson from a prank. (Titles go to Claude only if you
-> add your own API key.)
+> Your settings and history never leave your Mac. Optional: add your own Claude
+> API key to judge unclear videos.
 
 Works for a child's Mac, or for your own when you keep losing an hour to Shorts.
 Each Mac serves its own admin page, which you open from any phone or laptop on
