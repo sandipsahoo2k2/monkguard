@@ -1,5 +1,5 @@
 import { Action, BlockReason } from '../domain/actions.js';
-import { AppController, Clock, Notifier, StateStore, TabController } from '../domain/ports.js';
+import { AppController, Clock, Notifier, StateStore, TabController, Wallet } from '../domain/ports.js';
 import { BannedTarget } from '../domain/running.js';
 import { TabObservation } from '../domain/types.js';
 
@@ -36,6 +36,7 @@ export class ActionExecutor {
     private readonly state: StateStore,
     private readonly clock: Clock,
     private readonly blockPageUrl: (reason: string, detail: string, until: Date | null) => string,
+    private readonly wallet: Wallet,
   ) {}
 
   async run(actions: Action[]): Promise<void> {
@@ -70,6 +71,7 @@ export class ActionExecutor {
         this.state.update((state) => { state.today[field] += 1; });
         return;
       }
+      case 'earn': return this.wallet.earn(action.seconds);
       case 'startBreak': {
         const until = action.until.toISOString();
         this.state.update((state) => {

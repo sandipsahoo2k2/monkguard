@@ -150,6 +150,9 @@ export class Engine {
       usage: live.today,
       breakUntil: live.breakUntil ? new Date(live.breakUntil) : null,
       watchStreakStart: live.watchStreakStart ? new Date(live.watchStreakStart) : null,
+      tickSeconds: TICK_SECONDS,
+      idleSeconds: probeSnapshot.idleSeconds,
+      awakeApps: probeSnapshot.appsKeepingDisplayAwake,
     };
   }
 

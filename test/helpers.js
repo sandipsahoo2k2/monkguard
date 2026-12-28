@@ -52,6 +52,9 @@ export function snapshot(overrides = {}) {
     usage: { ...emptyDay('2026-01-05'), ...(overrides.usage ?? {}) },
     breakUntil: overrides.breakUntil ?? null,
     watchStreakStart: overrides.watchStreakStart ?? null,
+    tickSeconds: overrides.tickSeconds ?? 5,
+    idleSeconds: overrides.idleSeconds ?? 0,
+    awakeApps: overrides.awakeApps ?? new Set(),
   };
 }
 
@@ -63,6 +66,7 @@ export function fakeProbes(overrides = {}) {
     gameControllerAttached: overrides.controller ?? false,
     cpuByPid: overrides.cpu === undefined ? {} : { 100: overrides.cpu },
     categoryByPath: overrides.category === undefined ? {} : { '/Applications/Example.app': overrides.category },
+    idleSeconds: overrides.idle ?? 0,
   };
 }
 

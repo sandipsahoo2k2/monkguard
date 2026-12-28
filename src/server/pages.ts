@@ -32,10 +32,35 @@ const HEADLINES: Record<string, string> = {
   break: 'Time for a short break',
 };
 
+export interface CoinOffer {
+  balance: number;
+  choices: number[];
+  minutesPerCoin: number;
+}
+
+const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
+
+/** The coin section of the block page: buttons to spend, or how to earn some. */
+function coinSection(offer: CoinOffer | null): string {
+  if (!offer) return '';
+  if (offer.choices.length === 0) {
+    return `<div class="coins"><p>You have no coins yet. Watching a learning video or reading earns 1 coin `
+      + `every ${plural(offer.minutesPerCoin, 'minute')}.</p></div>`;
+  }
+  const buttons = offer.choices.map((coins) =>
+    `<button data-coins="${coins}">${plural(coins, 'coin')} &rarr; `
+    + `${plural(coins, 'minute')}</button>`).join('');
+  return `<div class="coins" id="coins"><p>You have <b id="balance">${offer.balance}</b> `
+    + `${offer.balance === 1 ? 'coin' : 'coins'}. Spend some for more video time:</p>`
+    + `<div class="buy">${buttons}</div><p id="coinMsg" class="msg"></p></div>`;
+}
+
 /** The page a blocked tab lands on. It is the only part of MonkGuard most
  *  people ever see, so it says what happened and when it comes back, names no
  *  authority figure, and never scolds. */
-export function blockedPage(reason: string, detail: string, until: string, note = ''): string {
+export function blockedPage(
+  reason: string, detail: string, until: string, note = '', offer: CoinOffer | null = null,
+): string {
   let untilText = '';
   if (until) {
     const date = new Date(until);
@@ -51,5 +76,6 @@ export function blockedPage(reason: string, detail: string, until: string, note 
     .replace('{{headline}}', escapeHtml(HEADLINES[reason] ?? 'Blocked during focus time'))
     .replace('{{detail}}', escapeHtml(detail))
     .replace('{{until}}', escapeHtml(untilText))
-    .replace('{{note}}', note ? ` · ${escapeHtml(note)}` : '');
+    .replace('{{note}}', note ? ` · ${escapeHtml(note)}` : '')
+    .replace('{{coins}}', coinSection(offer));
 }

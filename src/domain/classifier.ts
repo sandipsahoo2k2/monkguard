@@ -4,6 +4,7 @@ import {
   SHORTS_HOSTS, SHORTS_PATTERNS, VIDEO_HOSTS,
 } from './patterns.js';
 import { ModelClassifier, VideoMetaSource } from './ports.js';
+import { isReadingSite } from './readingSites.js';
 import { ScrollFeedTracker } from './scrollFeed.js';
 import { ContentVerdict } from './snapshot.js';
 import { Config, TabObservation } from './types.js';
@@ -62,6 +63,11 @@ export class ContentClassifier {
     // A music service has no video to watch, so it is listening by definition.
     if (MUSIC_HOSTS.some((candidate) => host === candidate || host.endsWith(`.${candidate}`))) {
       return { ...base, kind: 'music', videoId: null, why: 'a music service' };
+    }
+
+    if (isReadingSite(tab.url, config.coins.readingSites)) {
+      this.feed.reset(tabKey(tab));
+      return { ...base, kind: 'reading', videoId: null, why: 'a reading site' };
     }
 
     const isVideoHost = VIDEO_HOSTS.some((candidate) => host === candidate || host.endsWith(`.${candidate}`));

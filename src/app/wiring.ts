@@ -4,14 +4,18 @@ import { RULES } from '../domain/rules/index.js';
 import { ScrollFeedTracker } from '../domain/scrollFeed.js';
 import { ClaudeClassifier } from '../infra/claude.js';
 import { systemClock } from '../infra/clock.js';
-import { FileStore, log } from '../infra/store.js';
+import { APP_DIR, FileStore, log } from '../infra/store.js';
 import { YouTubeOEmbed } from '../infra/youtube.js';
 import { macAppController, macAppLister } from '../platform/macos/apps.js';
+import { MenuBar } from '../platform/macos/menuBar.js';
 import { macTabController, macTabLister } from '../platform/macos/browsers.js';
 import { macNotifier } from '../platform/macos/notifier.js';
 import { macProbeReader } from '../platform/macos/probes.js';
+import { coinsStatus } from './coinsStatus.js';
 import { Engine } from './engine.js';
 import { ActionExecutor } from './executor.js';
+import { StatusFeed } from './statusFeed.js';
+import { CoinWallet } from './wallet.js';
 
 /** Uses whatever key is in the settings right now, and nothing at all when
  *  there is none. Lets a parent add or remove the key without a restart. */
@@ -42,6 +46,10 @@ function verdictMemory(config: ConfigStore): VerdictMemory {
 export interface System {
   store: FileStore;
   engine: Engine;
+  wallet: CoinWallet;
+  /** Keeps the coin count in the menu bar. Not started until asked, so
+   *  commands that only inspect things never put anything on the screen. */
+  statusFeed: StatusFeed;
 }
 
 /**
@@ -58,8 +66,9 @@ export function buildSystem(options: { directory?: string } = {}): System {
     return `http://127.0.0.1:${store.get().serverPort}/blocked?${params.toString()}`;
   };
 
+  const wallet = new CoinWallet(store, state);
   const executor = new ActionExecutor(
-    macTabController, macAppController, macNotifier, state, systemClock, blockPageUrl,
+    macTabController, macAppController, macNotifier, state, systemClock, blockPageUrl, wallet,
   );
 
   const classifier = new ContentClassifier(
@@ -83,5 +92,10 @@ export function buildSystem(options: { directory?: string } = {}): System {
     log,
   });
 
-  return { store, engine };
+  const statusFeed = new StatusFeed(
+    new MenuBar(options.directory ?? APP_DIR),
+    () => coinsStatus(store.get(), state.get()),
+  );
+
+  return { store, engine, wallet, statusFeed };
 }

@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Engine } from '../app/engine.js';
+import { Wallet } from '../domain/ports.js';
 import { normaliseSite } from '../domain/blockedSites.js';
 import { minutesOfDay } from '../domain/schedule.js';
 import { Config, TimeWindow } from '../domain/types.js';
@@ -13,8 +14,6 @@ export interface RouteResult {
 }
 
 export type Route = (body: Record<string, unknown>) => RouteResult | Promise<RouteResult>;
-
-const MAX_OWN_SITES = 200;
 
 function clamp(value: unknown, low: number, high: number, fallback: number): number {
   const number = typeof value === 'number' ? value : Number(value);
@@ -79,6 +78,41 @@ function applyRules(body: Record<string, unknown>, config: Config): void {
   if (typeof body.blockPageNote === 'string') config.blockPageNote = body.blockPageNote.trim().slice(0, 120);
 }
 
+const MAX_OWN_SITES = 200;
+const MOST_MINUTES_PER_COIN = 10;
+
+/** Adding to and removing from a list of site addresses, one way for every such list. */
+function siteEditor(
+  store: FileStore,
+  view: () => RouteResult,
+  list: (config: Config) => string[],
+  words: { added: string; removed: string; toAdd: string; toRemove: string },
+): Route {
+  return (body) => {
+    if (typeof body.remove === 'string') {
+      const gone = body.remove.trim().toLowerCase();
+      store.update((config) => {
+        const sites = list(config);
+        const at = sites.indexOf(gone);
+        if (at !== -1) sites.splice(at, 1);
+      });
+      store.appendEvent({ kind: words.removed, subject: gone, detail: words.toRemove });
+      return view();
+    }
+    const site = typeof body.add === 'string' ? normaliseSite(body.add) : null;
+    if (!site) return { status: 400, body: { error: 'Type a site address, like example.com' } };
+    if (list(store.get()).length >= MAX_OWN_SITES) {
+      return { status: 400, body: { error: `The list is full (${MAX_OWN_SITES} sites). Remove one first.` } };
+    }
+    store.update((config) => {
+      const sites = list(config);
+      if (!sites.includes(site)) sites.push(site);
+    });
+    store.appendEvent({ kind: words.added, subject: site, detail: words.toAdd });
+    return view();
+  };
+}
+
 /**
  * One function per thing a parent can do. Each returns a status and a body; the
  * transport layer knows nothing about what any of them mean.
@@ -126,24 +160,18 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
     },
 
     /** The family's own blocked sites: {add: "example.com"} or {remove: "example.com"}. */
-    'POST /api/sites': (body) => {
-      if (typeof body.remove === 'string') {
-        const gone = body.remove.trim().toLowerCase();
-        store.update((config) => {
-          config.rules.blockedDomains = config.rules.blockedDomains.filter((site) => site !== gone);
-        });
-        store.appendEvent({ kind: 'site_removed', subject: gone, detail: 'taken off the blocked list' });
-        return view();
-      }
-      const site = typeof body.add === 'string' ? normaliseSite(body.add) : null;
-      if (!site) return { status: 400, body: { error: 'Type a site address, like example.com' } };
-      if (store.get().rules.blockedDomains.length >= MAX_OWN_SITES) {
-        return { status: 400, body: { error: `The list is full (${MAX_OWN_SITES} sites). Remove one first.` } };
-      }
+    'POST /api/sites': siteEditor(store, view, (config) => config.rules.blockedDomains,
+      { added: 'site_added', removed: 'site_removed', toAdd: 'added to the blocked list', toRemove: 'taken off the blocked list' }),
+
+    /** Reading sites that earn coins, edited the same way. */
+    'POST /api/reading-sites': siteEditor(store, view, (config) => config.coins.readingSites,
+      { added: 'reading_site_added', removed: 'reading_site_removed', toAdd: 'now earns coins', toRemove: 'no longer earns coins' }),
+
+    /** Minutes of good work that earn one coin: {minutesPerCoin: 0..10}. 0 switches coins off. */
+    'POST /api/coins': (body) => {
       store.update((config) => {
-        if (!config.rules.blockedDomains.includes(site)) config.rules.blockedDomains.push(site);
+        config.coins.minutesPerCoin = clamp(body.minutesPerCoin, 0, MOST_MINUTES_PER_COIN, config.coins.minutesPerCoin);
       });
-      store.appendEvent({ kind: 'site_added', subject: site, detail: 'added to the blocked list' });
       return view();
     },
 
@@ -255,5 +283,18 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
     },
 
     'GET /api/status': () => view(),
+  };
+}
+
+/**
+ * What the kid may do without a PIN, from this Mac only: spend coins they own.
+ * Kept apart from the admin routes so nothing here can ever change a setting.
+ */
+export function buildKidRoutes(wallet: Wallet): Record<string, Route> {
+  return {
+    'POST /api/spend': (body) => {
+      const result = wallet.spend(Number(body.coins));
+      return { status: result.ok ? 200 : 400, body: result };
+    },
   };
 }

@@ -7,7 +7,7 @@ import { app, tab, at, FixedClock } from './helpers.js';
 
 function build() {
   const clock = new FixedClock(at('2026-01-05T15:00:00'));
-  const calls = { redirected: [], closed: [], quit: [], forced: [], notices: [], events: [] };
+  const calls = { redirected: [], closed: [], quit: [], forced: [], notices: [], events: [], earned: [] };
   const state = defaultState();
   state.today.day = '2026-01-05';
 
@@ -26,6 +26,7 @@ function build() {
     },
     clock,
     (reason) => `http://127.0.0.1:8787/blocked?reason=${reason}`,
+    { earn: (seconds) => calls.earned.push(seconds), spend: () => ({ ok: false, balance: 0 }) },
   );
   return { executor, calls, clock, state };
 }

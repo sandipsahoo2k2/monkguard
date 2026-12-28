@@ -5,7 +5,7 @@ export interface DefaultSite {
   site: string;
   /** What the parent reads. */
   name: string;
-  kind: 'shorts' | 'game';
+  kind: 'shorts' | 'game' | 'reading';
 }
 
 /** The sites a parent expects to see first, in this order. */

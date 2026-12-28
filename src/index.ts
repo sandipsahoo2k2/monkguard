@@ -56,12 +56,13 @@ switch (command) {
     const firstPin = system.store.takeFirstPin();
     log(`watching ${device.name} (account "${device.account}")`);
     if (firstPin) log(`a PIN was created for the admin page: ${firstPin} — change it under More`);
-    const port = await new AdminServer(system.store, system.engine).listen();
+    const port = await new AdminServer(system.store, system.engine, system.wallet).listen();
     if (port !== null && port !== preferred) {
       await macNotifier.notify('MonkGuard',
         `The admin page moved to port ${port} because ${preferred} was in use.`);
     }
     system.engine.start();
+    system.statusFeed.start();
     watchForUpdate(installedVersion(), installedVersion, (from, to) => {
       log(`updated ${from} -> ${to}, restarting`);
       system.store.appendEvent({ kind: 'updated', subject: 'monkguard', detail: `${from} to ${to}` });

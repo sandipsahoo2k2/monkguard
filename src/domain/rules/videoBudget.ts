@@ -33,7 +33,10 @@ export const videoBudgetRule: Rule = {
         : rules.entertainmentVideoBudgetMin;
       if (budgetMinutes <= 0) continue;          // 0 means unlimited
 
-      const limitSeconds = budgetMinutes * 60;
+      // Coins buy extra fun video, and only fun video: they never stretch the
+      // music or learning caps, and a banned thing stays banned.
+      const bonus = asMusic || educational ? 0 : snapshot.usage.bonusSeconds;
+      const limitSeconds = budgetMinutes * 60 + bonus;
       const usedSeconds = asMusic ? snapshot.usage.musicSeconds
         : educational ? snapshot.usage.educationalSeconds
         : snapshot.usage.entertainmentSeconds;

@@ -4,6 +4,8 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Engine } from '../dist/app/engine.js';
+import { ContentClassifier } from '../dist/domain/classifier.js';
+import { ScrollFeedTracker } from '../dist/domain/scrollFeed.js';
 import { ActionExecutor } from '../dist/app/executor.js';
 import { RULES } from '../dist/domain/rules/index.js';
 import { bannedRunning } from '../dist/domain/running.js';
@@ -77,6 +79,7 @@ function build({ apps = [], tabs = [], closeTab = () => true, quit = () => 'aske
     },
     { notify() {} },
     stateStore, clock, () => 'http://127.0.0.1:8787/blocked',
+    { earn() {}, spend: () => ({ ok: false, balance: 0 }) },
   );
   const engine = new Engine({
     clock,
@@ -176,3 +179,39 @@ test('the status the page reads carries the running list', async () => {
     rmSync(directory, { recursive: true, force: true });
   }
 });
+
+// --- coins, through the whole loop ----------------------------------------------
+
+test('reading a page in the front browser earns coins through the engine, and walking away stops it', async () => {
+  const { engine, wallet, probes } = buildEarning();
+  for (let i = 0; i < 36; i += 1) await engine.safeTick();            // 3 minutes at the keyboard
+  assert.equal(wallet.earned, 36 * 5);
+
+  probes.idleSeconds = 900;                                           // walked away
+  await engine.safeTick();
+  assert.equal(wallet.earned, 36 * 5);
+});
+
+function buildEarning() {
+  const wallet = { earned: 0, earn(seconds) { this.earned += seconds; }, spend: () => ({ ok: false, balance: 0 }) };
+  const probes = { idleSeconds: 5 };
+  const state = defaultState();
+  state.today.day = new Date().toISOString().slice(0, 10);
+  const stateStore = { get: () => state, update: (m) => { m(state); return state; }, appendEvent() {} };
+  const executor = new ActionExecutor(
+    { redirect() {}, close: () => true }, { quit: () => 'asked', forceQuit() {}, isRunning: () => false },
+    { notify() {} }, stateStore, new FixedClock(at('2026-01-05T15:00:00')), () => '', wallet);
+  const config = configWith({ mode: 'lockdown' });
+  const engine = new Engine({
+    clock: new FixedClock(at('2026-01-05T15:00:00')),
+    config: { get: () => config, update: (m) => m(config) },
+    state: stateStore,
+    apps: { list: async () => [app({ bundleId: 'com.apple.Safari', name: 'Safari', frontmost: true })] },
+    tabs: { list: async () => [tab({ url: 'https://en.wikipedia.org/wiki/Moon', title: 'Moon' })] },
+    probes: { read: async () => ({ ...fakeProbes(), idleSeconds: probes.idleSeconds }) },
+    housekeeping: { rollDay() {}, heartbeat() {}, reloadIfChangedOnDisk() {} },
+    classifier: new ContentClassifier(new ScrollFeedTracker(new FixedClock(at('2026-01-05T15:00:00'))), { get() {}, set() {} }),
+    executor, rules: RULES, log() {},
+  });
+  return { engine, wallet, probes };
+}

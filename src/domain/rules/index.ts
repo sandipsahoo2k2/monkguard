@@ -1,6 +1,7 @@
 import { Rule } from '../snapshot.js';
 import { browserGamesRule } from './browserGames.js';
 import { continuousWatchRule } from './continuousWatch.js';
+import { earnCoinsRule } from './earnCoins.js';
 import { gameAppsRule } from './gameApps.js';
 import { shortsRule } from './shorts.js';
 import { unreadableBrowsersRule } from './unreadableBrowsers.js';
@@ -20,9 +21,10 @@ export const RULES: Rule[] = [
   continuousWatchRule,
   videoBudgetRule,
   gameAppsRule,
+  earnCoinsRule,
 ];
 
 export {
   shortsRule, browserGamesRule, unreadableBrowsersRule,
-  continuousWatchRule, videoBudgetRule, gameAppsRule,
+  continuousWatchRule, videoBudgetRule, gameAppsRule, earnCoinsRule,
 };

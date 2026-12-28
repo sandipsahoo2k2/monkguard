@@ -27,6 +27,15 @@ export interface Config {
   displayName: string;
   /** An optional line on the block page. Leave it empty for the default. */
   blockPageNote: string;
+  coins: CoinSettings;
+}
+
+/** Useful time earns coins; one coin buys one minute of fun video. */
+export interface CoinSettings {
+  /** Minutes of learning or reading that earn one coin. 0 switches coins off. */
+  minutesPerCoin: number;
+  /** Reading sites the family added to the built-in list. */
+  readingSites: string[];
 }
 
 export interface TimeWindow {
@@ -82,6 +91,8 @@ export type ContentKind =
   /** Watching: an official music video, a live performance, a dance number. */
   | 'musicVideo'
   | 'gameSite'
+  /** A page on a reading site: an encyclopedia, a textbook, a library. */
+  | 'reading'
   | 'other';
 
 /**
@@ -130,6 +141,17 @@ export interface DayUsage {
   shortsBlocked: number;
   gamesBlocked: number;
   appSeconds: Record<string, number>;
+  coinsEarned: number;
+  coinsSpent: number;
+  /** Extra fun-video seconds bought with coins today. */
+  bonusSeconds: number;
+}
+
+/** Kept across days: coins do not vanish at midnight. */
+export interface Purse {
+  balance: number;
+  /** Useful seconds not yet worth a whole coin. */
+  progressSeconds: number;
 }
 
 export interface PendingQuestion {
@@ -149,6 +171,7 @@ export interface State {
   breakUntil: string | null;
   lastHeartbeat: string | null;
   downtime: Event[];
+  coins: Purse;
 }
 
 export function defaultRules(): Rules {
@@ -171,6 +194,10 @@ export function defaultRules(): Rules {
   };
 }
 
+export function defaultCoins(): CoinSettings {
+  return { minutesPerCoin: 3, readingSites: [] };
+}
+
 export function defaultConfig(): Config {
   return {
     version: 1,
@@ -191,6 +218,7 @@ export function defaultConfig(): Config {
     pinIterations: 120_000,
     displayName: '',
     blockPageNote: '',
+    coins: defaultCoins(),
   };
 }
 
@@ -203,6 +231,7 @@ export function defaultState(): State {
     breakUntil: null,
     lastHeartbeat: null,
     downtime: [],
+    coins: { balance: 0, progressSeconds: 0 },
   };
 }
 
@@ -215,5 +244,8 @@ export function emptyDay(day: string): DayUsage {
     shortsBlocked: 0,
     gamesBlocked: 0,
     appSeconds: {},
+    coinsEarned: 0,
+    coinsSpent: 0,
+    bonusSeconds: 0,
   };
 }

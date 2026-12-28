@@ -82,6 +82,16 @@ async function appCategory(bundlePath: string): Promise<string> {
   return category;
 }
 
+/** `HIDIdleTime` is how long, in nanoseconds, nothing has touched the keyboard or mouse. */
+export function parseIdleSeconds(text: string): number {
+  const match = /"HIDIdleTime"\s*=\s*(\d+)/.exec(text);
+  return match?.[1] ? Math.floor(Number(match[1]) / 1e9) : 0;
+}
+
+async function idleSeconds(): Promise<number> {
+  return parseIdleSeconds(await run('/usr/sbin/ioreg', ['-c', 'IOHIDSystem', '-d', '4', '-r', '-w', '0'], 4000));
+}
+
 async function cpuPercent(pid: number): Promise<number> {
   const output = await run('/bin/ps', ['-p', String(pid), '-o', '%cpu='], 4000);
   return Number(output.trim()) || 0;
@@ -95,12 +105,13 @@ async function cpuPercent(pid: number): Promise<number> {
 export const macProbeReader: ProbeReader = {
   async read(apps: AppObservation[]): Promise<ProbeSnapshot> {
     const front = apps.filter((app) => app.frontmost);
-    const [awake, gpu, hasController, cpuPairs, categoryPairs] = await Promise.all([
+    const [awake, gpu, hasController, cpuPairs, categoryPairs, idle] = await Promise.all([
       displayAwake.get(),
       gpuBusy.get(),
       controller.get(),
       Promise.all(front.map(async (app) => [app.pid, await cpuPercent(app.pid)] as const)),
       Promise.all(apps.map(async (app) => [app.path, await appCategory(app.path)] as const)),
+      idleSeconds(),
     ]);
 
     return {
@@ -109,6 +120,7 @@ export const macProbeReader: ProbeReader = {
       gameControllerAttached: hasController,
       cpuByPid: Object.fromEntries(cpuPairs),
       categoryByPath: Object.fromEntries(categoryPairs),
+      idleSeconds: idle,
     };
   },
 };

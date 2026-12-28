@@ -2,14 +2,16 @@ import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import { Engine } from '../app/engine.js';
+import { coinsOn, spendChoices } from '../domain/coins.js';
+import { Wallet } from '../domain/ports.js';
 import { mayReachFromNetwork } from '../domain/access.js';
 import { isHex } from '../infra/credentials.js';
 import { allowedHosts, hostIsAllowed, isLoopback, isOnOurNetwork } from '../infra/network.js';
 import { currentNetwork } from '../platform/macos/wifi.js';
 import { listenOnFreePort } from '../infra/ports.js';
 import { FileStore, log } from '../infra/store.js';
-import { adminPage, blockedPage } from './pages.js';
-import { buildRoutes } from './routes.js';
+import { adminPage, blockedPage, CoinOffer } from './pages.js';
+import { buildKidRoutes, buildRoutes } from './routes.js';
 
 const TOKEN_LIFETIME_MS = 14 * 86_400_000;
 const MAX_LOGIN_ATTEMPTS = 8;          // per device
@@ -40,11 +42,13 @@ export class AdminServer {
   /** One-time numbers handed out for login, so a captured answer is worthless. */
   private readonly nonces = new Map<string, number>();
   private readonly routes: ReturnType<typeof buildRoutes>;
+  private readonly kidRoutes: ReturnType<typeof buildKidRoutes>;
   private hosts = new Set<string>();
   private server: Server | null = null;
 
-  constructor(private readonly store: FileStore, engine: Engine) {
+  constructor(private readonly store: FileStore, engine: Engine, wallet: Wallet) {
     this.routes = buildRoutes(store, engine);
+    this.kidRoutes = buildKidRoutes(wallet);
   }
 
   /** Starts on the saved port, or the next free one. Returns the port in use,
@@ -122,12 +126,23 @@ export class AdminServer {
     // The pages a blocked browser lands on, and the login: no cookie needed.
     if (key === 'GET /' || key === 'GET /index.html') return this.sendHtml(response, adminPage());
     if (key === 'GET /blocked') {
+      const reason = url.searchParams.get('reason') ?? '';
       return this.sendHtml(response, blockedPage(
-        url.searchParams.get('reason') ?? '',
+        reason,
         url.searchParams.get('detail') ?? '',
         url.searchParams.get('until') ?? '',
         this.store.get().blockPageNote,
+        reason === 'budget' ? this.coinOffer() : null,
       ));
+    }
+
+    // Spending coins needs no PIN, because the kid does it, but it has to come
+    // from this Mac: a phone on the wifi cannot spend them.
+    const kidRoute = this.kidRoutes[key];
+    if (kidRoute) {
+      if (!isLoopback(client)) return this.refuse(response, 'Coins can only be spent on the Mac itself.');
+      const result = await kidRoute(await AdminServer.readBody(request));
+      return this.sendJson(response, result.status, result.body);
     }
     if (key === 'GET /healthz') return this.sendJson(response, 200, { ok: true });
     if (key === 'GET /api/challenge') return this.challenge(response);
@@ -146,6 +161,18 @@ export class AdminServer {
     const result = await route(body);
     if (key === 'POST /api/pin' && result.status === 200) this.forgetAllSessions();
     return this.sendJson(response, result.status, result.body);
+  }
+
+  /** What the block page offers once today's fun video is used up. */
+  private coinOffer(): CoinOffer | null {
+    const { coins } = this.store.get();
+    if (!coinsOn(coins)) return null;
+    const balance = this.store.stateView.get().coins.balance;
+    return {
+      balance,
+      choices: spendChoices(balance),
+      minutesPerCoin: coins.minutesPerCoin,
+    };
   }
 
   /** Hands out the salt to derive the verifier from, and a number to sign. */

@@ -41,6 +41,12 @@ export interface Snapshot {
   breakUntil: Date | null;
   /** When the current uninterrupted watching streak began. */
   watchStreakStart: Date | null;
+  /** How many seconds one look at the machine stands for. */
+  tickSeconds: number;
+  /** Seconds since the keyboard or mouse was last touched. */
+  idleSeconds: number;
+  /** Names of the apps asking macOS to keep the screen awake: who is playing video. */
+  awakeApps: Set<string>;
 }
 
 /**

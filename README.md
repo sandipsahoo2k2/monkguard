@@ -73,6 +73,14 @@ Everything outside them is focus time.
 with the rest of the built-in list one tap away and searchable. Type any site
 address into the box to add your own, and remove it again when you like.
 
+**Coins** turn good time into fun time. Watching a learning video, or reading on a
+reading site (Wikipedia, Britannica, NCERT and others, with your own to add), earns
+coins, and 1 coin buys 1 minute of fun video. You set one number on the Coins card:
+how many minutes of good work earn a coin, from 1 to 10 (or Off). When the day's fun
+video is used up, the block page lets your child spend coins on more minutes. A small
+🧘 counter in the menu bar shows the balance; it has no Quit entry. Coins never buy
+reels, games or breaks, and a paused video or a child who walked away earns nothing.
+
 **Banned and open right now** lists every banned app and tab that is open on the
 Mac at this moment: a game, Firefox, a reel, a game site in a browser tab. Press
 **Close** and it is closed straight away. Only what is on that list can be closed,
@@ -176,7 +184,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 137 tests, no real browser or apps needed
+npm install && npm test        # 174 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

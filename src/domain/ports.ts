@@ -42,6 +42,8 @@ export interface ProbeSnapshot {
   cpuByPid: Record<number, number>;
   /** `LSApplicationCategoryType` from each app's own Info.plist. */
   categoryByPath: Record<string, string>;
+  /** Seconds since the keyboard or mouse was last touched. */
+  idleSeconds: number;
 }
 
 export interface ProbeReader {
@@ -77,4 +79,29 @@ export interface StateStore {
   get(): State;
   update(mutate: (state: State) => void): State;
   appendEvent(event: Omit<Event, 'at'>): void;
+}
+
+export interface SpendResult {
+  ok: boolean;
+  error?: string;
+  balance: number;
+  /** Minutes of fun video this spend added to today. */
+  minutes?: number;
+}
+
+/** The kid's coins. The rules say when time was useful; the kid spends what it earned. */
+export interface Wallet {
+  earn(seconds: number): void;
+  spend(coins: number): SpendResult;
+}
+
+/** One small line of status for somewhere always visible, such as the menu bar. */
+export interface MenuStatus {
+  title: string;
+  lines: string[];
+}
+
+export interface StatusDisplay {
+  /** `null` takes it off the screen. */
+  show(status: MenuStatus | null): void;
 }

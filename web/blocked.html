@@ -13,6 +13,12 @@
   p { color: #93a0b1; margin: 0 0 8px; }
   .until { display: inline-block; margin-top: 18px; padding: 9px 16px; border-radius: 999px;
            background: #181d24; border: 1px solid #262d37; color: #eef2f7; font-size: 14px; }
+  .coins { margin-top: 22px; }
+  .buy { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .coins button { font: inherit; color: #eef2f7; background: #1d4034; border: 1px solid #27584a;
+                  border-radius: 12px; padding: 10px 16px; cursor: pointer; }
+  .coins button:disabled { opacity: .5; cursor: default; }
+  .msg { min-height: 1.4em; margin-top: 12px; }
   footer { margin-top: 28px; color: #5c6a7c; font-size: 12px; }
 </style>
 </head>
@@ -22,7 +28,36 @@
     <h1>{{headline}}</h1>
     <p>{{detail}}</p>
     <div class="until">{{until}}</div>
+    {{coins}}
     <footer>MonkGuard{{note}}</footer>
   </div>
+<script>
+  const box = document.getElementById('coins');
+  if (box) box.addEventListener('click', async (event) => {
+    const coins = Number(event.target.dataset && event.target.dataset.coins);
+    if (!coins) return;
+    const buttons = box.querySelectorAll('button');
+    const setDisabled = (value) => buttons.forEach((b) => { b.disabled = value; });
+    setDisabled(true);
+    const message = document.getElementById('coinMsg');
+    try {
+      const answer = await fetch('/api/spend', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ coins }),
+      });
+      const result = await answer.json();
+      if (!answer.ok) { message.textContent = result.error || 'That did not work.'; setDisabled(false); return; }
+      document.getElementById('balance').textContent = result.balance;
+      message.innerHTML = 'Done: ' + result.minutes + ' more minutes. ';
+      const back = document.createElement('button');
+      back.textContent = 'Back to my video';
+      back.onclick = () => history.back();
+      message.appendChild(back);
+    } catch (error) {
+      message.textContent = 'That did not work.';
+      setDisabled(false);
+    }
+  });
+</script>
 </body>
 </html>

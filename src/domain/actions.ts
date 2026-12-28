@@ -21,7 +21,8 @@ export type Action =
   | { type: 'notify'; key: string; body: string; everyMs?: number }
   | { type: 'event'; kind: string; subject: string; detail: string }
   | { type: 'count'; field: 'shortsBlocked' | 'gamesBlocked' }
-  | { type: 'startBreak'; until: Date };
+  | { type: 'startBreak'; until: Date }
+  | { type: 'earn'; seconds: number };
 
 export const stopTab = (action: Omit<Extract<Action, { type: 'stopTab' }>, 'type'>): Action =>
   ({ type: 'stopTab', ...action });
@@ -34,3 +35,4 @@ export const event = (kind: string, subject: string, detail: string): Action =>
 export const count = (field: 'shortsBlocked' | 'gamesBlocked'): Action =>
   ({ type: 'count', field });
 export const startBreak = (until: Date): Action => ({ type: 'startBreak', until });
+export const earnCoins = (seconds: number): Action => ({ type: 'earn', seconds });
