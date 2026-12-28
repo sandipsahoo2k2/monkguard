@@ -72,6 +72,7 @@ export class ActionExecutor {
         return;
       }
       case 'earn': return this.wallet.earn(action.seconds);
+      case 'read': return this.wallet.read(action.page, action.seconds);
       case 'startBreak': {
         const until = action.until.toISOString();
         this.state.update((state) => {

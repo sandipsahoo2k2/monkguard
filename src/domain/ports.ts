@@ -92,6 +92,8 @@ export interface SpendResult {
 /** The kid's coins. The rules say when time was useful; the kid spends what it earned. */
 export interface Wallet {
   earn(seconds: number): void;
+  /** Time on a reading page, of which only real reading is paid. */
+  read(page: string, seconds: number): void;
   spend(coins: number): SpendResult;
 }
 

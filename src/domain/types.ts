@@ -147,6 +147,8 @@ export interface DayUsage {
   coinsSpent: number;
   /** Extra fun-video seconds bought with coins today. */
   bonusSeconds: number;
+  /** Seconds spent on each reading page today, so no page pays for ever. */
+  pageSeconds: Record<string, number>;
 }
 
 /** How far along the next encouraging message is. */
@@ -271,5 +273,6 @@ export function emptyDay(day: string): DayUsage {
     coinsEarned: 0,
     coinsSpent: 0,
     bonusSeconds: 0,
+    pageSeconds: {},
   };
 }

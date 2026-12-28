@@ -1,10 +1,11 @@
-import { Action, earnCoins } from '../actions.js';
+import { Action, earnCoins, readPage } from '../actions.js';
 import { coinsOn } from '../coins.js';
 import { isPlayingVideo } from '../playback.js';
+import { articleKey } from '../readingSites.js';
 import { Rule, Snapshot } from '../snapshot.js';
 
-/** Two minutes without touching anything and the reading stops counting. */
-export const READING_IDLE_LIMIT_SECONDS = 120;
+/** A minute without scrolling or typing and the reading stops counting. */
+export const READING_IDLE_LIMIT_SECONDS = 60;
 
 /**
  * Useful time earns coins. Something is "useful" when it is on screen, in front,
@@ -23,7 +24,8 @@ export const earnCoinsRule: Rule = {
         return [earnCoins(snapshot.tickSeconds)];
       }
       if (verdict.kind === 'reading' && snapshot.idleSeconds <= READING_IDLE_LIMIT_SECONDS) {
-        return [earnCoins(snapshot.tickSeconds)];
+        const page = articleKey(tab.url);
+        if (page) return [readPage(page, snapshot.tickSeconds)];
       }
     }
     return [];

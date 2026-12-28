@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ReadingLink } from '../domain/readingSites.js';
 
 const WEB_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
 
@@ -34,25 +35,48 @@ const HEADLINES: Record<string, string> = {
 
 export interface CoinOffer {
   balance: number;
-  choices: number[];
+  /** Useful seconds already collected towards the next coin. */
+  progressSeconds: number;
   minutesPerCoin: number;
+  /** Coins buy more fun video when the day's is used up, but never skip a break. */
+  canSpend: boolean;
+  choices: number[];
+  links: ReadingLink[];
 }
 
 const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
-/** The coin section of the block page: buttons to spend, or how to earn some. */
-function coinSection(offer: CoinOffer | null): string {
-  if (!offer) return '';
-  if (offer.choices.length === 0) {
-    return `<div class="coins"><p>You have no coins yet. Watching a learning video or reading earns 1 coin `
-      + `every ${plural(offer.minutesPerCoin, 'minute')}.</p></div>`;
-  }
+function spendButtons(offer: CoinOffer): string {
+  if (!offer.canSpend) return '';
+  if (offer.choices.length === 0) return '<p class="small">You have no coins yet.</p>';
   const buttons = offer.choices.map((coins) =>
     `<button data-coins="${coins}">${plural(coins, 'coin')} &rarr; `
     + `${plural(coins, 'minute')}</button>`).join('');
-  return `<div class="coins" id="coins"><p>You have <b id="balance">${offer.balance}</b> `
-    + `${offer.balance === 1 ? 'coin' : 'coins'}. Spend some for more video time:</p>`
-    + `<div class="buy">${buttons}</div><p id="coinMsg" class="msg"></p></div>`;
+  return `<div class="buy">${buttons}</div><p id="coinMsg" class="msg"></p>`;
+}
+
+/** The coin section of the block page: what is owned, and how to get more. */
+function coinSection(offer: CoinOffer | null): string {
+  if (!offer) return '';
+  const step = offer.minutesPerCoin * 60;
+  const done = Math.min(step, offer.progressSeconds);
+  const minutesLeft = Math.max(1, Math.ceil((step - done) / 60));
+  const links = offer.links.map((link) =>
+    `<li><a href="${escapeHtml(link.url)}" target="_blank" rel="noreferrer">${escapeHtml(link.title)} `
+    + `<small>${escapeHtml(link.from)}</small></a></li>`).join('');
+
+  return `<div class="card coins" id="coins">`
+    + `<div class="count"><b id="balance">${offer.balance}</b> `
+    + `<span id="countWords">${offer.balance === 1 ? 'coin' : 'coins'} = ${plural(offer.balance, 'minute')} of fun video</span></div>`
+    + `<div class="stacks" id="stacks" data-balance="${offer.balance}"></div>`
+    + `<div class="bar"><i style="width:${Math.round((done / step) * 100)}%"></i></div>`
+    + `<p class="small">${plural(minutesLeft, 'more minute')} for your next coin. `
+    + `1 coin every ${plural(offer.minutesPerCoin, 'minute')} of learning video or reading.</p>`
+    + spendButtons(offer)
+    + `</div>`
+    + `<div class="card"><h2>Read something and earn coins</h2><ul>${links}</ul>`
+    + `<p class="small">Opening a page is not enough. Coins start after the first minute, while you keep `
+    + `reading and scrolling. One page pays for up to 10 minutes a day.</p></div>`;
 }
 
 /** The page a blocked tab lands on. It is the only part of MonkGuard most
@@ -67,9 +91,10 @@ export function blockedPage(
     if (!Number.isNaN(date.getTime())) {
       const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
       const sameDay = date.toDateString() === new Date().toDateString();
+      const comesBack = reason === 'break' || reason === 'budget' ? 'You can watch again at' : 'Back at';
       untilText = sameDay
-        ? `Back at ${time}`
-        : `Back at ${time} on ${date.toLocaleDateString([], { weekday: 'long' })}`;
+        ? `${comesBack} ${time}`
+        : `${comesBack} ${time} on ${date.toLocaleDateString([], { weekday: 'long' })}`;
     }
   }
   return page('blocked.html')

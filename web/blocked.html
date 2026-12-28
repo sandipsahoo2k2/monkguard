@@ -5,26 +5,47 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Focus time</title>
 <style>
-  body { margin: 0; min-height: 100vh; display: grid; place-content: center; text-align: center;
-         background: #0f1216; color: #eef2f7; font: 16px/1.5 -apple-system, system-ui, sans-serif; padding: 32px; }
-  .wrap { max-width: 460px; }
-  .mark { font-size: 54px; line-height: 1; margin-bottom: 18px; }
-  h1 { font-size: 26px; margin: 0 0 12px; }
-  p { color: #93a0b1; margin: 0 0 8px; }
-  .until { display: inline-block; margin-top: 18px; padding: 9px 16px; border-radius: 999px;
+  body { margin: 0; min-height: 100vh; background: #0f1216; color: #eef2f7; text-align: center;
+         font: 16px/1.5 -apple-system, system-ui, sans-serif; padding: 32px 16px; box-sizing: border-box; }
+  .wrap { max-width: 620px; margin: 0 auto; }
+  .mark { font-size: 44px; line-height: 1; }
+  h1 { font-size: 26px; margin: 6px 0; }
+  p { color: #93a0b1; margin: 0; }
+  .until { display: inline-block; margin-top: 14px; padding: 8px 16px; border-radius: 999px;
            background: #181d24; border: 1px solid #262d37; color: #eef2f7; font-size: 14px; }
-  .coins { margin-top: 22px; }
-  .buy { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 10px; }
+  .until:empty { display: none; }
+  .card { margin-top: 18px; background: #151a21; border: 1px solid #262d37; border-radius: 18px; padding: 18px; }
+  .count b { font-size: 40px; color: #ffd45a; }
+  .count span { color: #93a0b1; }
+  .stacks { display: flex; justify-content: center; align-items: flex-end; flex-wrap: wrap; gap: 12px; margin: 10px 0 12px; }
+  .stack { display: flex; flex-direction: column-reverse; align-items: center; }
+  .coin { width: 46px; height: 15px; border-radius: 50%; margin-top: -8px; position: relative;
+          background: linear-gradient(90deg, #a8720c, #ffd45a 35%, #fff0b0 50%, #f2b92c 70%, #a8720c);
+          border: 1px solid #7d5406; box-shadow: 0 3px 0 #8a5d08; }
+  .stack .coin:last-child { margin-top: 0; }
+  .coin.ghost { background: none; border: 1px dashed #4a4330; box-shadow: none; }
+  .more { align-self: center; color: #ffd45a; }
+  .bar { height: 10px; border-radius: 999px; background: #262d37; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: #ffd45a; }
+  .small { font-size: 13px; margin-top: 8px; }
+  h2 { font-size: 15px; margin: 0 0 6px; text-align: left; }
+  ul { list-style: none; margin: 0; padding: 0; text-align: left; }
+  li { border-bottom: 1px solid #262d37; }
+  li:last-child { border-bottom: 0; }
+  li a { display: flex; justify-content: space-between; gap: 12px; padding: 9px 2px; color: #8fc0ff; text-decoration: none; overflow-wrap: anywhere; }
+  li a:hover { text-decoration: underline; }
+  li small { color: #6f7c8d; white-space: nowrap; }
+  .buy { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 12px; }
   .coins button { font: inherit; color: #eef2f7; background: #1d4034; border: 1px solid #27584a;
                   border-radius: 12px; padding: 10px 16px; cursor: pointer; }
   .coins button:disabled { opacity: .5; cursor: default; }
   .msg { min-height: 1.4em; margin-top: 12px; }
-  footer { margin-top: 28px; color: #5c6a7c; font-size: 12px; }
+  footer { margin-top: 24px; color: #5c6a7c; font-size: 12px; }
 </style>
 </head>
 <body>
   <div class="wrap">
-    <div class="mark">🌱</div>
+    <div class="mark">🧘</div>
     <h1>{{headline}}</h1>
     <p>{{detail}}</p>
     <div class="until">{{until}}</div>
@@ -33,6 +54,36 @@
   </div>
 <script>
   const box = document.getElementById('coins');
+  let spent = false;
+
+  /** Gold coins, ten to a stack, with the empty places still to be filled. */
+  function drawStacks(balance) {
+    const holder = document.getElementById('stacks');
+    const shown = Math.min(6, Math.floor(balance / 10) + 1);
+    holder.textContent = '';
+    for (let s = 0; s < shown; s += 1) {
+      const stack = document.createElement('div');
+      stack.className = 'stack';
+      for (let c = 0; c < 10; c += 1) {
+        const coin = document.createElement('div');
+        coin.className = s * 10 + c < balance ? 'coin' : 'coin ghost';
+        stack.appendChild(coin);
+      }
+      holder.appendChild(stack);
+    }
+    if (balance > shown * 10) {
+      const more = document.createElement('div');
+      more.className = 'more';
+      more.textContent = '+' + (balance - shown * 10) + ' more';
+      holder.appendChild(more);
+    }
+  }
+  if (box) {
+    drawStacks(Number(document.getElementById('stacks').dataset.balance));
+    // Coming back from reading shows the coins it earned.
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !spent) location.reload(); });
+  }
+
   if (box) box.addEventListener('click', async (event) => {
     const coins = Number(event.target.dataset && event.target.dataset.coins);
     if (!coins) return;
@@ -47,7 +98,11 @@
       });
       const result = await answer.json();
       if (!answer.ok) { message.textContent = result.error || 'That did not work.'; setDisabled(false); return; }
+      spent = true;
       document.getElementById('balance').textContent = result.balance;
+      document.getElementById('countWords').textContent = (result.balance === 1 ? 'coin' : 'coins')
+        + ' = ' + result.balance + (result.balance === 1 ? ' minute' : ' minutes') + ' of fun video';
+      drawStacks(result.balance);
       message.innerHTML = 'Done: ' + result.minutes + ' more minutes. ';
       const back = document.createElement('button');
       back.textContent = 'Back to my video';

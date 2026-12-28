@@ -9,7 +9,8 @@ import { StatusFeed } from '../dist/app/statusFeed.js';
 import { earn, spendChoices } from '../dist/domain/coins.js';
 import { ContentClassifier } from '../dist/domain/classifier.js';
 import { isPlayingVideo } from '../dist/domain/playback.js';
-import { isReadingSite } from '../dist/domain/readingSites.js';
+import { articleKey, isReadingSite, readingLinks } from '../dist/domain/readingSites.js';
+import { paidSeconds } from '../dist/domain/reading.js';
 import { earnCoinsRule, videoBudgetRule } from '../dist/domain/rules/index.js';
 import { ScrollFeedTracker } from '../dist/domain/scrollFeed.js';
 import { defaultState } from '../dist/domain/types.js';
@@ -99,19 +100,52 @@ test('a paused learning video earns nothing', () => {
   assert.equal(earned(snapshot({ tabs: [classified('educational')] })).length, 0);
 });
 
-test('reading earns while the kid is at the keyboard and stops when they walk away', () => {
-  assert.equal(earned(snapshot({ tabs: [classified('reading')], idleSeconds: 30 })).length, 1);
-  assert.equal(earned(snapshot({ tabs: [classified('reading')], idleSeconds: 600 })).length, 0);
+const page = (url) => classified('reading', { tab: { url } });
+const moon = () => page('https://en.wikipedia.org/wiki/Moon');
+const reads = (state) => earnCoinsRule.evaluate(state).filter((a) => a.type === 'read');
+
+test('reading an article counts while the kid is at the keyboard and stops when they walk away', () => {
+  assert.deepEqual(reads(snapshot({ tabs: [moon()], idleSeconds: 30 })),
+    [{ type: 'read', page: 'en.wikipedia.org/wiki/moon', seconds: 5 }]);
+  assert.equal(reads(snapshot({ tabs: [moon()], idleSeconds: 90 })).length, 0);
+});
+
+test('front pages, searches and menus are not something being read', () => {
+  for (const url of [
+    'https://en.wikipedia.org/', 'https://en.wikipedia.org/wiki/Main_Page',
+    'https://en.wikipedia.org/wiki/Special:Search?search=moon', 'https://www.bbc.co.uk/bitesize',
+    'https://www.gutenberg.org/ebooks/search?query=alice',
+  ]) assert.equal(articleKey(url), null, url);
+  assert.equal(articleKey('https://www.bbc.co.uk/bitesize/articles/abc#x'), 'bbc.co.uk/bitesize/articles/abc');
+  assert.equal(articleKey('https://myschool.example/library'), 'myschool.example/library');
+});
+
+test('a page pays nothing for its first minute and no more than ten minutes a day', () => {
+  assert.equal(paidSeconds(0, 60), 0);
+  assert.equal(paidSeconds(55, 10), 5);
+  assert.equal(paidSeconds(0, 3600), 600);
+  assert.equal(paidSeconds(660, 5), 0);
+});
+
+test('the wallet pays reading only after the first minute, and each page only so long', () => {
+  withWallet((wallet, store) => {
+    for (let i = 0; i < 12; i += 1) wallet.read('a', 5);            // the first minute
+    assert.equal(store.stateView.get().coins.progressSeconds, 0);
+    for (let i = 0; i < 300; i += 1) wallet.read('a', 5);           // 25 more minutes on one page
+    assert.equal(store.stateView.get().coins.balance, 3);           // 10 paid minutes at 3 a coin
+    for (let i = 0; i < 36; i += 1) wallet.read('b', 5);            // a new page pays again
+    assert.equal(store.stateView.get().coins.balance, 4);
+  });
 });
 
 test('fun video, a background tab, switched-off coins and free time earn nothing', () => {
   const awake = new Set(['Safari']);
   assert.equal(earned(snapshot({ tabs: [classified('entertainment')], awakeApps: awake })).length, 0);
-  assert.equal(earned(snapshot({ tabs: [classified('reading', { watched: false })] })).length, 0);
+  assert.equal(reads(snapshot({ tabs: [classified('reading', { watched: false, tab: { url: 'https://en.wikipedia.org/wiki/Moon' } })] })).length, 0);
   const off = configWith({ coins: { minutesPerCoin: 0 } });
-  assert.equal(earned(snapshot({ config: off, tabs: [classified('reading')] })).length, 0);
+  assert.equal(reads(snapshot({ config: off, tabs: [moon()] })).length, 0);
   const free = { state: 'free', reason: '', until: null, enforcing: false };
-  assert.equal(earned(snapshot({ policy: free, tabs: [classified('reading')] })).length, 0);
+  assert.equal(reads(snapshot({ policy: free, tabs: [moon()] })).length, 0);
 });
 
 // --- spending buys fun time, and only fun time ---------------------------------
@@ -351,7 +385,9 @@ test('when the fun video is used up the block page offers coins; for other block
   await withServer(async (base) => {
     const budget = await (await fetch(`${base}/blocked?reason=budget&detail=x`)).text();
     assert.match(budget, /data-coins="5"/);
-    assert.match(budget, /You have <b id="balance">7<\/b> coins/);
+    assert.match(budget, /<b id="balance">7<\/b>/);
+    assert.match(budget, /coins = 7 minutes of fun video/);
+    assert.match(budget, /data-balance="7"/);
     const shorts = await (await fetch(`${base}/blocked?reason=shorts&detail=x`)).text();
     assert.doesNotMatch(shorts, /data-coins/);
   });
@@ -398,4 +434,24 @@ test('the admin routes still need the PIN', async () => {
     });
     assert.equal(answer.status, 401);
   });
+});
+
+test('the break screen shows the coins and things to read, but no way to skip the break', async () => {
+  await withServer(async (base, store) => {
+    store.update((config) => { config.coins.readingSites = ['myschool.example/library']; });
+    const page = await (await fetch(`${base}/blocked?reason=break&detail=x&until=2026-01-05T15:05:00`)).text();
+    assert.match(page, /You can watch again at/);
+    assert.match(page, /data-balance="23"/);
+    assert.match(page, /href="https:\/\/simple\.wikipedia\.org\/wiki\/Moon" target="_blank"/);
+    assert.match(page, /href="https:\/\/myschool\.example\/library"/);
+    assert.match(page, /Opening a page is not enough/);
+    assert.doesNotMatch(page, /data-coins/);
+  }, { balance: 23 });
+});
+
+test('every suggested link is a page that can actually earn', () => {
+  for (const { url } of readingLinks([])) {
+    assert.ok(isReadingSite(url, []), url);
+    assert.ok(articleKey(url), url);
+  }
 });

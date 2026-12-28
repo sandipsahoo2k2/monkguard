@@ -193,7 +193,7 @@ test('reading a page in the front browser earns coins through the engine, and wa
 });
 
 function buildEarning() {
-  const wallet = { earned: 0, earn(seconds) { this.earned += seconds; }, spend: () => ({ ok: false, balance: 0 }) };
+  const wallet = { earned: 0, earn(seconds) { this.earned += seconds; }, read(_page, seconds) { this.earned += seconds; }, spend: () => ({ ok: false, balance: 0 }) };
   const probes = { idleSeconds: 5 };
   const state = defaultState();
   state.today.day = new Date().toISOString().slice(0, 10);

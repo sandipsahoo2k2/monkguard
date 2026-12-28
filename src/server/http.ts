@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import { Engine } from '../app/engine.js';
 import { coinsOn, spendChoices } from '../domain/coins.js';
+import { readingLinks } from '../domain/readingSites.js';
 import { Wallet } from '../domain/ports.js';
 import { mayReachFromNetwork } from '../domain/access.js';
 import { isHex } from '../infra/credentials.js';
@@ -132,7 +133,7 @@ export class AdminServer {
         url.searchParams.get('detail') ?? '',
         url.searchParams.get('until') ?? '',
         this.store.get().blockPageNote,
-        reason === 'budget' ? this.coinOffer() : null,
+        reason === 'budget' || reason === 'break' ? this.coinOffer(reason === 'budget') : null,
       ));
     }
 
@@ -164,14 +165,17 @@ export class AdminServer {
   }
 
   /** What the block page offers once today's fun video is used up. */
-  private coinOffer(): CoinOffer | null {
+  private coinOffer(canSpend: boolean): CoinOffer | null {
     const { coins } = this.store.get();
     if (!coinsOn(coins)) return null;
-    const balance = this.store.stateView.get().coins.balance;
+    const { balance, progressSeconds } = this.store.stateView.get().coins;
     return {
       balance,
-      choices: spendChoices(balance),
+      progressSeconds,
       minutesPerCoin: coins.minutesPerCoin,
+      canSpend,
+      choices: canSpend ? spendChoices(balance) : [],
+      links: readingLinks(coins.readingSites),
     };
   }
 

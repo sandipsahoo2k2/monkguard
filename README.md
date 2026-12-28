@@ -76,10 +76,16 @@ address into the box to add your own, and remove it again when you like.
 **Coins** turn good time into fun time. Watching a learning video, or reading on a
 reading site (Wikipedia, Britannica, NCERT and others, with your own to add), earns
 coins, and 1 coin buys 1 minute of fun video. You set one number on the Coins card:
-how many minutes of good work earn a coin, from 1 to 10 (or Off). When the day's fun
-video is used up, the block page lets your child spend coins on more minutes. A small
-🧘 counter in the menu bar shows the balance; it has no Quit entry. Coins never buy
-reels, games or breaks, and a paused video or a child who walked away earns nothing.
+how many minutes of good work earn a coin, from 1 to 10 (or Off). The break and
+time-used-up screens show the coins stacked in gold, with links to things to read.
+When the day's fun video is used up, your child can spend coins there on more minutes.
+A small 🧘 counter in the menu bar shows the balance; it has no Quit entry. Coins never
+buy reels, games or breaks, and a paused video earns nothing.
+
+Visiting a page is not enough. Front pages and searches never count, a page pays
+nothing for its first minute, counting stops after a minute without scrolling or
+typing, and one page pays for at most 10 minutes a day. It cannot tell whether your
+child understood what was on the page.
 
 **Messages** are a gentle word at the top right of the screen, such as "You are the
 creator of your future": one after every 5 minutes of fun video or games (free time
@@ -189,7 +195,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 186 tests, no real browser or apps needed
+npm install && npm test        # 191 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

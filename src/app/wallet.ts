@@ -1,5 +1,6 @@
 import { SECONDS_PER_COIN_BOUGHT, coinsOn, earn } from '../domain/coins.js';
 import { ConfigStore, SpendResult, StateStore, Wallet } from '../domain/ports.js';
+import { paidSeconds } from '../domain/reading.js';
 
 /**
  * The kid's coins. It owns the balance and the story told about it, and
@@ -20,6 +21,14 @@ export class CoinWallet implements Wallet {
       state.coins = result.purse;
       state.today.coinsEarned += result.earned;
     });
+  }
+
+  read(page: string, seconds: number): void {
+    if (!coinsOn(this.config.get().coins)) return;
+    const before = this.state.get().today.pageSeconds[page] ?? 0;
+    this.state.update((state) => { state.today.pageSeconds[page] = before + seconds; });
+    const paid = paidSeconds(before, seconds);
+    if (paid > 0) this.earn(paid);
   }
 
   spend(coins: number): SpendResult {
