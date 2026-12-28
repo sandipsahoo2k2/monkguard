@@ -1,3 +1,4 @@
+import { isAllowedPage } from './allowed.js';
 import {
   EDU_WORDS, FUN_WORDS, GAME_SITE_PATTERNS, LEARNING_HOSTS,
   MUSIC_AUDIO_PATTERNS, MUSIC_CHANNEL_PATTERNS, MUSIC_HOSTS, MUSIC_VIDEO_PATTERNS,
@@ -46,6 +47,12 @@ export class ContentClassifier {
     const host = hostOf(tab.url);
     const label = tab.title || host;
     const base = { label, host };
+
+    // What the family allows comes before every rule, a blocked site included.
+    if (isAllowedPage(tab.url, config.rules.allowed)) {
+      this.feed.reset(tabKey(tab));              // a game board retitles itself on every move
+      return { ...base, kind: 'other', videoId: null, why: 'allowed by the family' };
+    }
 
     const blocked = config.rules.blockedDomains.find((entry) => entry && url.includes(entry.toLowerCase()));
     if (blocked) {

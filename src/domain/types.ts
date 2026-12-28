@@ -61,6 +61,8 @@ export interface Rules {
   entertainmentVideoBudgetMin: number;
   /** How long each part is: 6 gives four a day, 24 makes it a daily limit. */
   videoResetHours: number;
+  /** Apps and web addresses that are always fine. */
+  allowed: string[];
   /** Minutes of educational video per day. 0 = unlimited. */
   educationalVideoBudgetMin: number;
   /** Music is its own thing: something to have on while working, not a video
@@ -201,6 +203,7 @@ export function defaultRules(): Rules {
     blockUnreadableBrowsers: true,
     entertainmentVideoBudgetMin: 30,
     videoResetHours: 6,
+    allowed: ['com.apple.chess', 'chess.com/play/online'],
     educationalVideoBudgetMin: 0,
     musicMode: 'audio',
     musicBudgetMin: 0,

@@ -223,6 +223,18 @@
   </div>
 
   <div class="card">
+    <details>
+      <summary>Always allowed</summary>
+      <p class="dim" style="margin-top:0">Never blocked and never counted as fun video. Add a web address, or a Mac app's name. <b>com.apple.chess</b> is the Mac's Chess.</p>
+      <ul class="sites" id="allowedList"></ul>
+      <div class="row addSite">
+        <input type="text" id="newAllowed" maxlength="100" placeholder="App name or site address" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+        <button class="on" id="addAllowed" type="button">Add</button>
+      </div>
+    </details>
+  </div>
+
+  <div class="card">
     <details id="rulesBox">
       <summary>Limits</summary>
       <label class="field"><span>Stop reels and shorts</span><input type="checkbox" id="blockShorts"></label>
@@ -655,7 +667,8 @@ function render() {
   }
   drawBlockedSites();
   renderCoins(d.coins);
-  renderMessages(d.messages || []);
+  drawMessages();
+  drawAllowed();
   document.getElementById('displayName').value = d.displayName || '';
   document.getElementById('displayName').placeholder = (dev.systemName || 'e.g. Anya\'s Mac');
   document.getElementById('blockPageNote').value = d.blockPageNote || '';
@@ -681,7 +694,7 @@ function label(e) {
     app_warning: 'Warned before closing', app_quit: 'Closed an app',
     app_force_quit: 'Force closed an app', admin_closed_tab: 'Closed a tab', coins_spent: 'Coins spent', reading_site_added: 'Reading site added', reading_site_removed: 'Reading site removed', verdict: 'Answered',
     mode_changed: 'Mode changed to', temp_unlock: 'Blocking paused',
-    temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated', site_added: 'Blocked a site', site_removed: 'Unblocked a site',
+    temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated', site_added: 'Blocked a site', site_removed: 'Unblocked a site', allowed_added: 'Always allowed', allowed_removed: 'No longer always allowed',
     unreadable_browser: 'Closed a browser that cannot be checked', login_failed: 'Wrong PIN tried',
     config_edited_externally: 'Settings file edited directly'
   };
@@ -789,24 +802,37 @@ document.getElementById('minutesPerCoin').onchange = async (event) => {
   render(); toast('Saved');
 };
 
-function renderMessages(messages) {
-  const list = document.getElementById('messageList');
-  list.innerHTML = messages.map((m, i) =>
-    '<li><span>' + esc(m) + '</span><button class="ghost remove" data-index="' + i + '" type="button">Remove</button></li>').join('');
-  list.querySelectorAll('button').forEach(b => b.onclick = async () => {
-    data = await api('/api/messages', { remove: data.messages[Number(b.dataset.index)] });
-    render(); toast('Removed');
-  });
+/** A list of the family's own words, each removable, with a box to add more. */
+function textList({ list, input, button, endpoint, pick }) {
+  const box = document.getElementById(input);
+  async function add() {
+    if (!box.value.trim()) return;
+    data = await api(endpoint, { add: box.value });
+    box.value = '';
+    render(); toast('Added');
+  }
+  document.getElementById(button).onclick = add;
+  box.onkeydown = (event) => { if (event.key === 'Enter') add(); };
+
+  return () => {
+    const items = pick(data) || [];
+    const holder = document.getElementById(list);
+    holder.innerHTML = items.map((item, i) =>
+      '<li><span>' + esc(item) + '</span><button class="ghost remove" data-index="' + i + '" type="button">Remove</button></li>').join('');
+    holder.querySelectorAll('button').forEach(b => b.onclick = async () => {
+      data = await api(endpoint, { remove: items[Number(b.dataset.index)] });
+      render(); toast('Removed');
+    });
+  };
 }
-async function addMessage() {
-  const input = document.getElementById('newMessage');
-  if (!input.value.trim()) return;
-  data = await api('/api/messages', { add: input.value });
-  input.value = '';
-  render(); toast('Added');
-}
-document.getElementById('addMessage').onclick = addMessage;
-document.getElementById('newMessage').onkeydown = (event) => { if (event.key === 'Enter') addMessage(); };
+const drawMessages = textList({
+  list: 'messageList', input: 'newMessage', button: 'addMessage',
+  endpoint: '/api/messages', pick: (d) => d.messages,
+});
+const drawAllowed = textList({
+  list: 'allowedList', input: 'newAllowed', button: 'addAllowed',
+  endpoint: '/api/allowed', pick: (d) => d.rules.allowed,
+});
 
 function renderWindows() {
   document.getElementById('windows').innerHTML = windows.map((w, i) =>

@@ -115,6 +115,9 @@ During focus time, on that Mac:
 - **Games stop.** Installed games get a warning first — *"closing in 60 seconds,
   save your game now"* — then close. Browser games like Poki and CrazyGames are
   blocked too.
+- **Chess is allowed.** The Mac's Chess app and `chess.com/play/online` are on the
+  **Always allowed** list from the start. Add any other app or site you are happy
+  with, or remove these. Nothing on the list earns coins.
 - **Long video sessions get a break.** After 25 minutes of watching in a row,
   five minutes off, however much daily time is left.
 - **Fun video has a limit for each part of the day** (30 minutes to start with).
@@ -204,7 +207,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 195 tests, no real browser or apps needed
+npm install && npm test        # 199 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

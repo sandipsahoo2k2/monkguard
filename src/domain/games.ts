@@ -1,3 +1,4 @@
+import { isAllowedApp } from './allowed.js';
 import { ProbeSnapshot } from './ports.js';
 import { GameJudgement } from './snapshot.js';
 import { AppObservation, Config } from './types.js';
@@ -55,6 +56,7 @@ const decided = (verdict: GameJudgement['verdict'], reason: string): GameJudgeme
  * is what stops a homework app from being force-quit.
  */
 export function judgeGame(app: AppObservation, config: Config, probes: ProbeSnapshot): GameJudgement {
+  if (isAllowedApp(app, config.rules.allowed)) return decided('notGame', 'allowed by the family');
   const learned = config.learned.appVerdicts[app.bundleId];
   if (learned !== undefined) {
     return decided(learned ? 'game' : 'notGame', `confirmed in the admin page as ${learned ? 'a game' : 'not a game'}`);

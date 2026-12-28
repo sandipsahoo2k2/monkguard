@@ -2,6 +2,7 @@ import { RESET_HOURS_CHOICES } from '../domain/videoZones.js';
 import { randomBytes } from 'node:crypto';
 import { Engine } from '../app/engine.js';
 import { Wallet } from '../domain/ports.js';
+import { normaliseAllowed } from '../domain/allowed.js';
 import { normaliseSite } from '../domain/blockedSites.js';
 import { minutesOfDay } from '../domain/schedule.js';
 import { Config, TimeWindow } from '../domain/types.js';
@@ -92,6 +93,8 @@ function siteEditor(
   view: () => RouteResult,
   list: (config: Config) => string[],
   words: { added: string; removed: string; toAdd: string; toRemove: string },
+  read: (input: string) => string | null = normaliseSite,
+  hint = 'Type a site address, like example.com',
 ): Route {
   return (body) => {
     if (typeof body.remove === 'string') {
@@ -104,8 +107,8 @@ function siteEditor(
       store.appendEvent({ kind: words.removed, subject: gone, detail: words.toRemove });
       return view();
     }
-    const site = typeof body.add === 'string' ? normaliseSite(body.add) : null;
-    if (!site) return { status: 400, body: { error: 'Type a site address, like example.com' } };
+    const site = typeof body.add === 'string' ? read(body.add) : null;
+    if (!site) return { status: 400, body: { error: hint } };
     if (list(store.get()).length >= MAX_OWN_SITES) {
       return { status: 400, body: { error: `The list is full (${MAX_OWN_SITES} sites). Remove one first.` } };
     }
@@ -167,6 +170,11 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
     /** The family's own blocked sites: {add: "example.com"} or {remove: "example.com"}. */
     'POST /api/sites': siteEditor(store, view, (config) => config.rules.blockedDomains,
       { added: 'site_added', removed: 'site_removed', toAdd: 'added to the blocked list', toRemove: 'taken off the blocked list' }),
+
+    /** Apps and sites that are always fine, edited the same way. */
+    'POST /api/allowed': siteEditor(store, view, (config) => config.rules.allowed,
+      { added: 'allowed_added', removed: 'allowed_removed', toAdd: 'is now always allowed', toRemove: 'is no longer always allowed' },
+      normaliseAllowed, 'Type an app name, or a site address like example.com'),
 
     /** Reading sites that earn coins, edited the same way. */
     'POST /api/reading-sites': siteEditor(store, view, (config) => config.coins.readingSites,
