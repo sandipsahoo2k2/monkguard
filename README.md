@@ -116,7 +116,7 @@ During focus time, on that Mac:
   save your game now"* — then close. Browser games like Poki and CrazyGames are
   blocked too.
 - **Chess is allowed.** The Mac's Chess app and `chess.com/play/online` are on the
-  **Always allowed** list from the start. Add any other app or site you are happy
+  **Exceptions (allowed list)** from the start. Add any other app or site you are happy
   with, or remove these. Nothing on the list earns coins.
 - **Long video sessions get a break.** After 25 minutes of watching in a row,
   five minutes off, however much daily time is left.

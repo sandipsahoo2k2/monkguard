@@ -1,5 +1,6 @@
 import { funSeconds, zoneEnd } from '../domain/videoZones.js';
 import { Engine } from '../app/engine.js';
+import { installedVersion } from '../app/selfUpdate.js';
 import { defaultBlockedSites } from '../domain/blockedSites.js';
 import { defaultReadingSites } from '../domain/readingSites.js';
 import { policyStatus } from '../domain/schedule.js';
@@ -9,6 +10,9 @@ import { lastKnownNetwork } from '../platform/macos/wifi.js';
 import { permissions } from '../platform/macos/exec.js';
 
 const toMinutes = (seconds: number): number => Math.floor(seconds / 60);
+
+/** Read once, at start: the code this process runs, not what is on disk by now. */
+const RUNNING_VERSION = installedVersion() ?? '';
 
 /** Everything the admin page shows, in one object, shaped for the page rather
  *  than for storage. Keeping it here means the page never reads raw state. */
@@ -21,6 +25,7 @@ export function buildView(store: FileStore, engine: Engine): Record<string, unkn
   const network = lastKnownNetwork();
 
   return {
+    version: RUNNING_VERSION,
     network: {
       onHomeNetwork: Boolean(config.homeNetwork) && network.id === config.homeNetwork,
       homeNetworkChosen: Boolean(config.homeNetwork),

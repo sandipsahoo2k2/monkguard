@@ -173,7 +173,7 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
 
     /** Apps and sites that are always fine, edited the same way. */
     'POST /api/allowed': siteEditor(store, view, (config) => config.rules.allowed,
-      { added: 'allowed_added', removed: 'allowed_removed', toAdd: 'is now always allowed', toRemove: 'is no longer always allowed' },
+      { added: 'allowed_added', removed: 'allowed_removed', toAdd: 'added to the allowed list', toRemove: 'taken off the allowed list' },
       normaliseAllowed, 'Type an app name, or a site address like example.com'),
 
     /** Reading sites that earn coins, edited the same way. */

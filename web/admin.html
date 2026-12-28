@@ -150,7 +150,7 @@
 </div>
 
 <div id="app" hidden>
-  <h1>MonkGuard</h1>
+  <h1>MonkGuard <small id="version"></small></h1>
   <div class="device" id="device"></div>
   <div id="notices"></div>
 
@@ -224,7 +224,7 @@
 
   <div class="card">
     <details>
-      <summary>Always allowed</summary>
+      <summary>Exceptions (allowed list)</summary>
       <p class="dim" style="margin-top:0">Never blocked and never counted as fun video. Add a web address, or a Mac app's name. <b>com.apple.chess</b> is the Mac's Chess.</p>
       <ul class="sites" id="allowedList"></ul>
       <div class="row addSite">
@@ -556,6 +556,7 @@ function render() {
   // The address identifies the machine; the name is whatever this family typed.
   const address = (dev.addresses || [])[0];
   const onlyHere = net.lanAccess === 'never' || net.bindAddress === '127.0.0.1';
+  document.getElementById('version').textContent = d.version ? 'v' + d.version : '';
   document.getElementById('device').innerHTML =
     '<b>' + esc(dev.name || address || 'this Mac') + '</b>'
     + (address ? '<code>' + esc(address + ':' + dev.port) + '</code>' : '')
@@ -694,7 +695,7 @@ function label(e) {
     app_warning: 'Warned before closing', app_quit: 'Closed an app',
     app_force_quit: 'Force closed an app', admin_closed_tab: 'Closed a tab', coins_spent: 'Coins spent', reading_site_added: 'Reading site added', reading_site_removed: 'Reading site removed', verdict: 'Answered',
     mode_changed: 'Mode changed to', temp_unlock: 'Blocking paused',
-    temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated', site_added: 'Blocked a site', site_removed: 'Unblocked a site', allowed_added: 'Always allowed', allowed_removed: 'No longer always allowed',
+    temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated', site_added: 'Blocked a site', site_removed: 'Unblocked a site', allowed_added: 'Added to the allowed list', allowed_removed: 'Removed from the allowed list',
     unreadable_browser: 'Closed a browser that cannot be checked', login_failed: 'Wrong PIN tried',
     config_edited_externally: 'Settings file edited directly'
   };
