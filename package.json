@@ -1,7 +1,7 @@
 {
   "name": "monkguard",
   "version": "1.8.2",
-  "description": "Parental control for Macs on your home network: stops reels, shorts and games in study hours, limits fun video, rewards reading with coins. Manage it from any phone or laptop on the same wifi. No cloud, no accounts, no dependencies.",
+  "description": "MonkGuard: calm focus for your Mac. Stops reels, shorts and games in study hours, limits fun video, rewards reading. Parental control you manage from a phone on your home wifi. Free, no cloud, no accounts, no telemetry.",
   "type": "module",
   "bin": {
     "monk": "dist/index.js"

@@ -1,12 +1,19 @@
 # MonkGuard
 
+**MonkGuard: calm focus for your Mac.**
+
 Switches off reels, shorts and games on a Mac during the hours you choose, and
 you control it from your phone.
 
+> **No cloud. No account. No telemetry. Free.**
+> Your settings and history never leave your Mac, and unless you choose otherwise
+> the admin page answers only on your home network. The one thing it asks the internet for is a YouTube
+> video's title, to tell a lesson from a prank. (Titles go to Claude only if you
+> add your own API key.)
+
 Works for a child's Mac, or for your own when you keep losing an hour to Shorts.
-It runs on your home network (your own intranet): each Mac serves its own admin
-page, which you open from any phone or laptop on the same wifi. There is no
-server to set up, no account to make, and nothing is charged.
+Each Mac serves its own admin page, which you open from any phone or laptop on
+the same wifi. There is no server to set up.
 
 **Looking after more than one account or Mac?** See the
 [admin guide](#admin-guide-more-accounts-and-more-macs).
