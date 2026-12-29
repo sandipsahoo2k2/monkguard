@@ -2,6 +2,7 @@ import { createServer, IncomingMessage, Server, ServerResponse } from 'node:http
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import { Engine } from '../app/engine.js';
+import { listEarnsCoins } from '../domain/allowed.js';
 import { coinsOn, spendChoices } from '../domain/coins.js';
 import { readingLinks } from '../domain/readingSites.js';
 import { Wallet } from '../domain/ports.js';
@@ -180,6 +181,7 @@ export class AdminServer {
       balance,
       progressSeconds,
       minutesPerCoin: coins.minutesPerCoin,
+      listEarns: listEarnsCoins(this.store.get().rules),
       canSpend,
       choices: canSpend ? spendChoices(balance) : [],
       links: readingLinks(coins.readingSites),

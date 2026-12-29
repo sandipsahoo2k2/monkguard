@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isAllowedApp, isAllowedPage, normaliseAllowed } from '../dist/domain/allowed.js';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { coinMinutesForPage, isAllowedApp, isAllowedPage, normaliseAllowed } from '../dist/domain/allowed.js';
 import { ContentClassifier } from '../dist/domain/classifier.js';
 import { judgeGame } from '../dist/domain/games.js';
 import { ScrollFeedTracker } from '../dist/domain/scrollFeed.js';
 import { defaultConfig } from '../dist/domain/types.js';
+import { FileStore } from '../dist/infra/store.js';
 
 const chess = { bundleId: 'com.apple.Chess', name: 'Chess', path: '/System/Applications/Chess.app', pid: 1, frontmost: true };
 const probes = {
@@ -43,4 +47,29 @@ test('an app name is not an address, and a bare word matches no page', () => {
   assert.equal(normaliseAllowed('  https://www.Lichess.org/ '), 'lichess.org');
   assert.equal(normaliseAllowed('Chess'), 'chess');
   assert.equal(normaliseAllowed('a/b c'), null);
+});
+
+test('a listed page earns only once it is given a coin time', () => {
+  const { rules } = defaultConfig();
+  const url = 'https://www.chess.com/play/online';
+  assert.equal(coinMinutesForPage(url, rules), 0);
+  rules.earning['chess.com/play/online'] = 3;
+  assert.equal(coinMinutesForPage(url, rules), 3);
+  assert.equal(coinMinutesForPage('https://www.chess.com/shop', rules), 0);
+});
+
+test('a list saved earlier gets the creative apps once, and a removal is remembered', (t) => {
+  const directory = mkdtempSync(join(tmpdir(), 'monk-allowed-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  writeFileSync(join(directory, 'config.json'), JSON.stringify({ rules: { allowed: ['lichess.org'] } }));
+
+  const upgraded = new FileStore(directory);
+  const { allowed, earning } = upgraded.get().rules;
+  assert.equal(allowed[0], 'lichess.org');
+  assert.equal(allowed.includes('com.openai.codex'), true);
+  assert.equal(allowed.includes('com.apple.chess'), false, 'what the family removed stays removed');
+  assert.equal(earning['com.anthropic.claudefordesktop'], 1);
+
+  upgraded.update((config) => { config.rules.allowed = ['lichess.org']; });
+  assert.deepEqual(new FileStore(directory).get().rules.allowed, ['lichess.org']);
 });

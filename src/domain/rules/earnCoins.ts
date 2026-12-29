@@ -1,6 +1,6 @@
 import { Action, earnCoins, readPage } from '../actions.js';
+import { coinMinutesForApp, coinMinutesForPage } from '../allowed.js';
 import { coinsOn } from '../coins.js';
-import { CREATIVE_APPS } from '../creativeApps.js';
 import { isPlayingVideo } from '../playback.js';
 import { articleKey } from '../readingSites.js';
 import { Rule, Snapshot } from '../snapshot.js';
@@ -11,19 +11,20 @@ export const READING_IDLE_LIMIT_SECONDS = 60;
 /**
  * Useful time earns coins. Something is "useful" when it is on screen, in front,
  * and either an educational video that is really playing, or a reading page or
- * creative app the kid is really at the keyboard for. Creative apps pay 1:1,
- * whatever the price of a coin is for the rest. One look at the machine is one tick of
- * time; turning ticks into coins is the wallet's job, not this rule's.
+ * listed app or site the kid is really at the keyboard for. A listed entry has
+ * its own minutes for a coin, whatever a coin costs for the rest. One look at
+ * the machine is one tick of time; turning ticks into coins is the wallet's job,
+ * not this rule's.
  */
 export const earnCoinsRule: Rule = {
   name: 'earn-coins',
   evaluate(snapshot: Snapshot): Action[] {
     if (!coinsOn(snapshot.config.coins) || !snapshot.policy.enforcing) return [];
 
-    const front = snapshot.front?.app.bundleId;
-    if (front && CREATIVE_APPS.has(front) && snapshot.idleSeconds <= READING_IDLE_LIMIT_SECONDS) {
-      // The wallet charges minutesPerCoin a coin, so this many seconds makes 1:1.
-      return [earnCoins(snapshot.tickSeconds * snapshot.config.coins.minutesPerCoin)];
+    const listed = snapshot.idleSeconds <= READING_IDLE_LIMIT_SECONDS ? listedCoinMinutes(snapshot) : 0;
+    if (listed > 0) {
+      // The wallet charges minutesPerCoin a coin, so scale to the entry's own minutes.
+      return [earnCoins(snapshot.tickSeconds * snapshot.config.coins.minutesPerCoin / listed)];
     }
 
     for (const { tab, verdict, watched } of snapshot.tabs) {
@@ -39,3 +40,10 @@ export const earnCoinsRule: Rule = {
     return [];
   },
 };
+
+/** The coin time of whatever listed app or site is in front, or 0. */
+function listedCoinMinutes({ front, tabs, config }: Snapshot): number {
+  const app = front ? coinMinutesForApp(front.app, config.rules) : 0;
+  const pages = tabs.filter((each) => each.watched).map((each) => coinMinutesForPage(each.tab.url, config.rules));
+  return app || (pages.find((minutes) => minutes > 0) ?? 0);
+}

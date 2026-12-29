@@ -110,14 +110,20 @@ test('reading an article counts while the kid is at the keyboard and stops when 
   assert.equal(reads(snapshot({ tabs: [moon()], idleSeconds: 90 })).length, 0);
 });
 
-test('a minute in a creative app earns a coin, whatever a coin costs elsewhere', () => {
+test('a listed app earns at its own pace, whatever a coin costs elsewhere', () => {
   const config = configWith({ coins: { ...configWith().coins, minutesPerCoin: 3 } });
   const front = (bundleId) => ({ app: app({ bundleId, frontmost: true }), judgement: { verdict: 'notGame', score: 0, reasons: [] } });
   const run = (bundleId, idleSeconds = 0) => earnCoinsRule.evaluate(snapshot({ config, front: front(bundleId), idleSeconds }));
-  for (const bundleId of ['com.anthropic.claudefordesktop', 'com.google.antigravity', 'com.google.antigravity-ide']) {
+  for (const bundleId of ['com.anthropic.claudefordesktop', 'com.google.antigravity', 'com.google.antigravity-ide',
+    'com.openai.codex', 'com.openai.chat']) {
     const [action] = run(bundleId);
     assert.equal(earn({ balance: 0, progressSeconds: 0 }, action.seconds * 12, 3).earned, 1, bundleId);
   }
+  assert.equal(run('com.apple.chess').length, 0, 'listed, but with no coin time');
+  config.rules.earning['com.apple.chess'] = 2;
+  assert.equal(earn(purse(), run('com.apple.chess')[0].seconds * 24, 3).earned, 1);
+  config.rules.allowed = config.rules.allowed.filter((entry) => entry !== 'com.openai.chat');
+  assert.equal(run('com.openai.chat').length, 0, 'taken off the list');
   assert.equal(run('com.example.app').length, 0);
   assert.equal(run('com.anthropic.claudefordesktop', 90).length, 0);
 });
@@ -292,7 +298,7 @@ test('the menu bar shows a monk and the coins, with where they came from', () =>
     '12 coins',
     'Earned today: 8 · Spent today: 3',
     '1 coin for every 3 minutes of learning or reading',
-    '1 coin for every minute in Claude or Antigravity',
+    "Some apps on the family's list earn coins too",
   ]);
 });
 

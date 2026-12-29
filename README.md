@@ -191,8 +191,9 @@ When the day's fun video is used up, your child can spend coins there on more mi
 A small 🧘 counter in the menu bar shows the balance; it has no Quit entry. Coins never
 buy reels, games or breaks, and a paused video earns nothing.
 
-**Making things pays 1:1.** Every minute in Claude or Antigravity, while typing or
-moving the mouse, earns a whole coin, whatever the number above is set to.
+**Making things pays 1:1.** Claude, Antigravity and ChatGPT are on the exceptions list
+with a coin time of 1 minute: every minute in them, while typing or moving the mouse,
+earns a whole coin. Beside every entry on that list you choose its own time, or no coins.
 
 Visiting a page is not enough. Front pages and searches never count, a page pays
 nothing for its first minute, counting stops after a minute without scrolling or
@@ -222,7 +223,7 @@ During focus time, on that Mac:
   blocked too.
 - **Chess is allowed.** The Mac's Chess app and `chess.com/play/online` are on the
   **Exceptions (allowed list)** from the start. Add any other app or site you are happy
-  with, or remove these. Nothing on the list earns coins.
+  with, or remove these. Each entry has its own coin time; chess starts with none.
 - **Long video sessions get a break.** After 25 minutes of watching in a row,
   five minutes off, however much daily time is left.
 - **Fun video has a limit for each part of the day** (30 minutes to start with).
@@ -296,7 +297,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 200 tests, no real browser or apps needed
+npm install && npm test        # 203 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

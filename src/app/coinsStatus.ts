@@ -1,3 +1,4 @@
+import { listEarnsCoins } from '../domain/allowed.js';
 import { coinsOn } from '../domain/coins.js';
 import { MenuStatus } from '../domain/ports.js';
 import { funSeconds, zoneEnd } from '../domain/videoZones.js';
@@ -29,7 +30,7 @@ export function coinsStatus(config: Config, state: State, now = new Date()): Men
     lines.push(`Fun video left ${when}: ${plural(Math.max(0, Math.ceil(leftSeconds / 60)), 'minute')}`);
   }
   lines.push(`1 coin for every ${plural(coins.minutesPerCoin, 'minute')} of learning or reading`);
-  lines.push('1 coin for every minute in Claude or Antigravity');
+  if (listEarnsCoins(config.rules)) lines.push("Some apps on the family's list earn coins too");
 
   return { title: `🧘 ${state.coins.balance}`, lines };
 }

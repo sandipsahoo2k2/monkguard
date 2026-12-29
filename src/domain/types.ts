@@ -63,6 +63,8 @@ export interface Rules {
   videoResetHours: number;
   /** Apps and web addresses that are always fine. */
   allowed: string[];
+  /** Minutes of use that earn one coin, by entry of `allowed`. 0 or missing = none. */
+  earning: Record<string, number>;
   /** Minutes of educational video per day. 0 = unlimited. */
   educationalVideoBudgetMin: number;
   /** Music is its own thing: something to have on while working, not a video
@@ -195,6 +197,15 @@ export interface State {
   nudge: NudgeProgress;
 }
 
+/** Apps where the kid makes things: allowed, and a coin a minute, from the start. */
+const CREATIVE_APPS = [
+  'com.anthropic.claudefordesktop', // Claude
+  'com.google.antigravity', // Antigravity
+  'com.google.antigravity-ide', // Antigravity IDE
+  'com.openai.codex', // ChatGPT
+  'com.openai.chat', // ChatGPT Classic
+];
+
 export function defaultRules(): Rules {
   return {
     blockShorts: true,
@@ -203,7 +214,8 @@ export function defaultRules(): Rules {
     blockUnreadableBrowsers: true,
     entertainmentVideoBudgetMin: 30,
     videoResetHours: 6,
-    allowed: ['com.apple.chess', 'chess.com/play/online'],
+    allowed: ['com.apple.chess', 'chess.com/play/online', ...CREATIVE_APPS],
+    earning: Object.fromEntries(CREATIVE_APPS.map((app) => [app, 1])),
     educationalVideoBudgetMin: 0,
     musicMode: 'audio',
     musicBudgetMin: 0,

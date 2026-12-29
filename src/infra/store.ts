@@ -7,7 +7,7 @@ import {
 } from './credentials.js';
 import { ConfigStore, Housekeeping, StateStore } from '../domain/ports.js';
 import {
-  Config, Event, State, defaultConfig, defaultState, emptyDay,
+  Config, Event, State, defaultConfig, defaultRules, defaultState, emptyDay,
 } from '../domain/types.js';
 import { enterZone } from '../domain/videoZones.js';
 
@@ -54,10 +54,20 @@ function layerOnDefaults<T>(defaults: T, saved: unknown): T {
   return merged as T;
 }
 
-function readFile<T>(path: string, defaults: T): T {
+/** A list saved before its entries could earn coins gets the creative apps added.
+ *  Only then, so that removing one of them later is remembered. */
+function upgradeConfig(saved: unknown): unknown {
+  const rules = (saved as Partial<Config> | null)?.rules;
+  if (rules?.allowed && !rules.earning) {
+    rules.allowed = [...new Set([...rules.allowed, ...Object.keys(defaultRules().earning)])];
+  }
+  return saved;
+}
+
+function readFile<T>(path: string, defaults: T, upgrade = (saved: unknown) => saved): T {
   try {
     if (!existsSync(path)) return defaults;
-    return layerOnDefaults(defaults, JSON.parse(readFileSync(path, 'utf8')));
+    return layerOnDefaults(defaults, upgrade(JSON.parse(readFileSync(path, 'utf8'))));
   } catch {
     return defaults;
   }
@@ -82,7 +92,7 @@ export class FileStore implements ConfigStore, Housekeeping {
 
   constructor(private readonly directory = APP_DIR) {
     mkdirSync(this.directory, { recursive: true });
-    this.config = readFile(this.configPath, defaultConfig());
+    this.config = readFile(this.configPath, defaultConfig(), upgradeConfig);
     this.firstPin = this.ensurePin();
     this.state = readFile(this.statePath, defaultState());
     this.saveConfig();
@@ -175,7 +185,7 @@ export class FileStore implements ConfigStore, Housekeeping {
       const raw = readFileSync(this.configPath, 'utf8');
       const digest = createHash('sha256').update(raw).digest('hex');
       if (digest === this.lastWritten) return;
-      this.config = layerOnDefaults(defaultConfig(), JSON.parse(raw));
+      this.config = layerOnDefaults(defaultConfig(), upgradeConfig(JSON.parse(raw)));
       this.lastWritten = digest;
       this.appendEvent({
         kind: 'config_edited_externally',

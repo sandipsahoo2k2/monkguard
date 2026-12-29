@@ -101,6 +101,7 @@
   ul.sites li span { min-width: 0; overflow-wrap: anywhere; }
   ul.sites li small { display: block; color: var(--dim); font-size: 12px; }
   .tag { flex: none; font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; }
+  ul.sites select { flex: none; margin-left: auto; min-height: 34px; padding: 4px 8px; font-size: 13px; }
   ul.sites button.remove { flex: none; min-height: 34px; padding: 4px 12px; font-size: 13px; }
   .sitesBox input[type=text].search { width: 100%; margin-top: 8px; }
   .coinBig { font-size: 34px; font-weight: 650; }
@@ -202,7 +203,7 @@
     <div class="modeLabel">Coins</div>
     <div class="coinBig"><b id="coinBalance">0</b> <span id="coinWord">coins</span></div>
     <div class="dim" id="coinLine"></div>
-    <label class="field"><span>Good work for 1 coin<small>minutes of learning video or reading. 1 coin buys 1 minute of fun video. Claude and Antigravity always earn 1 coin a minute</small></span>
+    <label class="field"><span>Good work for 1 coin<small>minutes of learning video or reading. 1 coin buys 1 minute of fun video. Apps and sites in Exceptions have their own time</small></span>
       <select id="minutesPerCoin"></select></label>
     <details>
       <summary>Reading sites</summary>
@@ -225,7 +226,7 @@
   <div class="card">
     <details>
       <summary>Exceptions (allowed list)</summary>
-      <p class="dim" style="margin-top:0">Never blocked and never counted as fun video. Add a web address, or a Mac app's name. <b>com.apple.chess</b> is the Mac's Chess.</p>
+      <p class="dim" style="margin-top:0">Never blocked and never counted as fun video. Add a web address, or a Mac app's name. The time beside each one is how long of use earns 1 coin.</p>
       <ul class="sites" id="allowedList"></ul>
       <div class="row addSite">
         <input type="text" id="newAllowed" maxlength="100" placeholder="App name or site address" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
@@ -803,8 +804,9 @@ document.getElementById('minutesPerCoin').onchange = async (event) => {
   render(); toast('Saved');
 };
 
-/** A list of the family's own words, each removable, with a box to add more. */
-function textList({ list, input, button, endpoint, pick }) {
+/** A list of the family's own words, each removable, with a box to add more.
+ *  A list may also word its rows itself, and give each one a control of its own. */
+function textList({ list, input, button, endpoint, pick, show = esc, control = () => '', wire = () => {} }) {
   const box = document.getElementById(input);
   async function add() {
     if (!box.value.trim()) return;
@@ -818,21 +820,40 @@ function textList({ list, input, button, endpoint, pick }) {
   return () => {
     const items = pick(data) || [];
     const holder = document.getElementById(list);
+    // Redrawing would shut a menu the parent has open.
+    if (holder.contains(document.activeElement) && document.activeElement.tagName === 'SELECT') return;
     holder.innerHTML = items.map((item, i) =>
-      '<li><span>' + esc(item) + '</span><button class="ghost remove" data-index="' + i + '" type="button">Remove</button></li>').join('');
+      '<li><span>' + show(item) + '</span>' + control(item, i) + '<button class="ghost remove" data-index="' + i + '" type="button">Remove</button></li>').join('');
     holder.querySelectorAll('button').forEach(b => b.onclick = async () => {
       data = await api(endpoint, { remove: items[Number(b.dataset.index)] });
       render(); toast('Removed');
     });
+    wire(holder, items);
   };
 }
 const drawMessages = textList({
   list: 'messageList', input: 'newMessage', button: 'addMessage',
   endpoint: '/api/messages', pick: (d) => d.messages,
 });
+/** Names for the apps that are listed by their identifier from the start. */
+const APP_NAMES = new Map([
+  ['com.apple.chess', 'Chess'], ['com.anthropic.claudefordesktop', 'Claude'],
+  ['com.google.antigravity', 'Antigravity'], ['com.google.antigravity-ide', 'Antigravity IDE'],
+  ['com.openai.codex', 'ChatGPT'], ['com.openai.chat', 'ChatGPT Classic'],
+]);
+const coinTimes = (chosen) => Array.from({ length: 11 }, (_, n) =>
+  '<option value="' + n + '"' + (n === chosen ? ' selected' : '') + '>' + (n === 0 ? 'No coins' : n + ' min') + '</option>').join('');
 const drawAllowed = textList({
   list: 'allowedList', input: 'newAllowed', button: 'addAllowed',
   endpoint: '/api/allowed', pick: (d) => d.rules.allowed,
+  show: (entry) => APP_NAMES.has(entry) ? APP_NAMES.get(entry) + '<small>' + esc(entry) + '</small>' : esc(entry),
+  control: (entry, i) => '<select data-entry="' + i + '" aria-label="Minutes of use for 1 coin">'
+    + coinTimes(Number(data.rules.earning[entry]) || 0) + '</select>',
+  wire: (holder, entries) => holder.querySelectorAll('select').forEach(select => select.onchange = async () => {
+    const entry = entries[Number(select.dataset.entry)];
+    data = await api('/api/allowed-coins', { entry, minutes: parseInt(select.value, 10) });
+    select.blur(); render(); toast('Saved');
+  }),
 });
 
 function renderWindows() {

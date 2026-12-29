@@ -176,6 +176,18 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
       { added: 'allowed_added', removed: 'allowed_removed', toAdd: 'added to the allowed list', toRemove: 'taken off the allowed list' },
       normaliseAllowed, 'Type an app name, or a site address like example.com'),
 
+    /** How long one entry of that list takes to earn a coin: {entry, minutes: 0..10}. */
+    'POST /api/allowed-coins': (body) => {
+      const entry = typeof body.entry === 'string' ? body.entry : '';
+      if (!store.get().rules.allowed.includes(entry)) {
+        return { status: 400, body: { error: 'That is not on the allowed list.' } };
+      }
+      store.update((config) => {
+        config.rules.earning[entry] = clamp(body.minutes, 0, MOST_MINUTES_PER_COIN, 0);
+      });
+      return view();
+    },
+
     /** Reading sites that earn coins, edited the same way. */
     'POST /api/reading-sites': siteEditor(store, view, (config) => config.coins.readingSites,
       { added: 'reading_site_added', removed: 'reading_site_removed', toAdd: 'now earns coins', toRemove: 'no longer earns coins' }),
