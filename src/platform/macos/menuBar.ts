@@ -22,6 +22,17 @@ const item = $.NSStatusBar.systemStatusBar.statusItemWithLength($.NSVariableStat
 const menu = $.NSMenu.alloc.init;
 item.menu = menu;
 let last = null;
+let linkUrl = '';
+ObjC.registerSubclass({
+  name: 'MonkMenu',
+  methods: {
+    'openLink:': {
+      types: ['void', ['id']],
+      implementation: function () { $.NSWorkspace.sharedWorkspace.openURL($.NSURL.URLWithString(linkUrl)); },
+    },
+  },
+});
+const target = $.MonkMenu.alloc.init;
 function refresh() {
   if ($.getppid() === 1) { app.terminate(null); return; }
   const text = $.NSString.stringWithContentsOfFileEncodingError(file, $.NSUTF8StringEncoding, null);
@@ -39,6 +50,11 @@ function refresh() {
     row.enabled = false;
     menu.addItem(row);
   }
+  if (!data.link) return;
+  linkUrl = data.link.url;
+  const open = $.NSMenuItem.alloc.initWithTitleActionKeyEquivalent(data.link.label, 'openLink:', '');
+  open.target = target;
+  menu.addItem(open);
 }
 refresh();
 $.NSTimer.scheduledTimerWithTimeIntervalRepeatsBlock(1, true, function () { refresh(); });

@@ -248,7 +248,7 @@ test('nobody can spend coins they do not have, or odd amounts', () => {
 
 function withRoutes(run) {
   withWallet((wallet, store) => {
-    run(buildRoutes(store, { live: [], banned: [] }), store, wallet);
+    run(buildRoutes(store, { live: [], banned: [] }, wallet), store, wallet);
   });
 }
 
@@ -300,6 +300,7 @@ test('the menu bar shows a monk and the coins, with where they came from', () =>
     '1 coin for every 3 minutes of learning or reading',
     "Some apps on the family's list earn coins too",
   ]);
+  assert.match(status.link.url, /^http:\/\/127\.0\.0\.1:8787\/coins$/);
 });
 
 test('with coins switched off there is nothing in the menu bar', () => {
@@ -405,7 +406,7 @@ test('when the fun video is used up the block page offers coins; for other block
     const budget = await (await fetch(`${base}/blocked?reason=budget&detail=x`)).text();
     assert.match(budget, /data-coins="5"/);
     assert.match(budget, /<b id="balance">7<\/b>/);
-    assert.match(budget, /coins = 7 minutes of fun video/);
+    assert.match(budget, /id="balance">7<.*id="countWords">coins</);
     assert.match(budget, /data-balance="7"/);
     const shorts = await (await fetch(`${base}/blocked?reason=shorts&detail=x`)).text();
     assert.doesNotMatch(shorts, /data-coins/);

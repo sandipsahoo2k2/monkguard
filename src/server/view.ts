@@ -3,6 +3,7 @@ import { Engine } from '../app/engine.js';
 import { installedVersion } from '../app/selfUpdate.js';
 import { defaultBlockedSites } from '../domain/blockedSites.js';
 import { defaultReadingSites } from '../domain/readingSites.js';
+import { currentStreak } from '../domain/savings.js';
 import { policyStatus } from '../domain/schedule.js';
 import { FileStore } from '../infra/store.js';
 import { deviceIdentity } from '../platform/macos/device.js';
@@ -79,9 +80,21 @@ export function buildView(store: FileStore, engine: Engine): Record<string, unkn
       earnedToday: state.today.coinsEarned,
       spentToday: state.today.coinsSpent,
       minutesPerCoin: config.coins.minutesPerCoin,
+      centsPerCoin: config.coins.centsPerCoin,
+      weeklyCashLimitCents: config.coins.weeklyCashLimitCents,
+      /** What has been done with coins: watched, handed in for cash, or kept. */
+      totals: state.totals,
+      waiting: state.cashRequests.find((request) => request.status === 'waiting') ?? null,
+      certificates: {
+        streak: currentStreak(state.savings, state.today.day),
+        bestStreak: state.savings.bestStreak,
+        days: state.savings.days,
+        weeks: state.savings.weeks,
+      },
       readingSites: { defaults: defaultReadingSites(), mine: config.coins.readingSites },
     },
     messages: config.messages,
+    note: state.note,
     live: engine.live,
     running: engine.banned.map(({ id, name, where, why }) => ({ id, name, where, why })),
     events: state.events.slice(0, 40),

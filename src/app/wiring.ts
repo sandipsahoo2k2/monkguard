@@ -13,6 +13,7 @@ import { macNotifier } from '../platform/macos/notifier.js';
 import { macProbeReader } from '../platform/macos/probes.js';
 import { macToaster } from '../platform/macos/toast.js';
 import { coinsStatus } from './coinsStatus.js';
+import { Courier } from './courier.js';
 import { Engine } from './engine.js';
 import { ActionExecutor } from './executor.js';
 import { Nudger } from './nudger.js';
@@ -68,7 +69,7 @@ export function buildSystem(options: { directory?: string } = {}): System {
     return `http://127.0.0.1:${store.get().serverPort}/blocked?${params.toString()}`;
   };
 
-  const wallet = new CoinWallet(store, state);
+  const wallet = new CoinWallet(store, state, systemClock);
   const executor = new ActionExecutor(
     macTabController, macAppController, macNotifier, state, systemClock, blockPageUrl, wallet,
   );
@@ -93,6 +94,7 @@ export function buildSystem(options: { directory?: string } = {}): System {
     rules: RULES,
     log,
     nudger: new Nudger(store, state, macToaster, systemClock),
+    courier: new Courier(state, macToaster, systemClock),
   });
 
   const statusFeed = new StatusFeed(

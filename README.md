@@ -191,6 +191,21 @@ When the day's fun video is used up, your child can spend coins there on more mi
 A small 🧘 counter in the menu bar shows the balance; it has no Quit entry. Coins never
 buy reels, games or breaks, and a paused video earns nothing.
 
+**Certificates.** A day on which your child earns coins and uses none gets a Day
+certificate. Seven days back to back get a Weekly one. A day with coins used, or with
+nothing earned, starts the run again. They are shown on the break screen, and from
+**My coins and certificates** in the menu bar.
+
+**Cash.** A coin can also be handed in for money, at your price (starting at $0.50, at
+most $10 a week; both are yours to change, and a price of 0 switches cash off). Your
+child asks on the Mac, you pay by hand and press **I paid it**, or **Decline** and the
+coins go back. MonkGuard never moves money. Remember that time in a listed app counts
+while the mouse moves, so keep a weekly limit you are happy to pay. The admin page shows
+how many coins were watched, taken as cash or kept.
+
+**A message.** Type one on the admin page and it appears at the top right of the Mac
+once somebody is there, and on the coins screen.
+
 **Making things pays 1:1.** Claude, Antigravity and ChatGPT are on the exceptions list
 with a coin time of 1 minute: every minute in them, while typing or moving the mouse,
 earns a whole coin. Beside every entry on that list you choose its own time, or no coins.
@@ -297,7 +312,7 @@ and history too. Nothing is left behind.
 
 ```bash
 git clone https://github.com/sandipsahoo2k2/monkguard.git && cd monkguard
-npm install && npm test        # 203 tests, no real browser or apps needed
+npm install && npm test        # 211 tests, no real browser or apps needed
 node dist/index.js probe       # one detection pass, printed
 ```
 

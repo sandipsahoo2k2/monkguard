@@ -95,12 +95,17 @@ export interface Wallet {
   /** Time on a reading page, of which only real reading is paid. */
   read(page: string, seconds: number): void;
   spend(coins: number): SpendResult;
+  /** Hands coins in for money, which the admin then pays or declines. */
+  askCash(coins: number): SpendResult;
+  decideCash(id: string, paid: boolean): boolean;
 }
 
 /** One small line of status for somewhere always visible, such as the menu bar. */
 export interface MenuStatus {
   title: string;
   lines: string[];
+  /** The one thing in the menu that can be clicked: a page to open. */
+  link?: { label: string; url: string };
 }
 
 export interface StatusDisplay {
@@ -110,5 +115,5 @@ export interface StatusDisplay {
 
 /** A short message put on the screen that goes away by itself. */
 export interface Toaster {
-  show(message: string): void;
+  show(message: string, seconds?: number): void;
 }

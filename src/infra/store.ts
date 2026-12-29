@@ -9,6 +9,7 @@ import { ConfigStore, Housekeeping, StateStore } from '../domain/ports.js';
 import {
   Config, Event, State, defaultConfig, defaultRules, defaultState, emptyDay,
 } from '../domain/types.js';
+import { settleDay } from '../domain/savings.js';
 import { enterZone } from '../domain/videoZones.js';
 
 export const APP_DIR = join(homedir(), 'Library', 'Application Support', 'MonkGuard');
@@ -148,6 +149,8 @@ export class FileStore implements ConfigStore, Housekeeping {
       if (!state.today.day) {
         state.today = emptyDay(today);
       } else if (state.today.day !== today) {
+        const { day, coinsEarned, coinsSpent } = state.today;
+        state.savings = settleDay(state.savings, day, coinsEarned, coinsSpent);
         state.today = emptyDay(today);
         state.watchStreakStart = null;
         state.breakUntil = null;

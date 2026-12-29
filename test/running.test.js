@@ -152,7 +152,7 @@ test('the route closes the item and answers with the page, or says it is gone', 
   await engine.safeTick();
   const directory = mkdtempSync(join(tmpdir(), 'monk-'));
   try {
-    const routes = buildRoutes(new FileStore(directory), engine);
+    const routes = buildRoutes(new FileStore(directory), engine, {});
     const id = engine.banned[0].id;
 
     const done = await routes['POST /api/close-running']({ id });
@@ -172,7 +172,7 @@ test('the status the page reads carries the running list', async () => {
   await engine.safeTick();
   const directory = mkdtempSync(join(tmpdir(), 'monk-'));
   try {
-    const view = buildRoutes(new FileStore(directory), engine)['GET /api/status']().body;
+    const view = buildRoutes(new FileStore(directory), engine, {})['GET /api/status']().body;
     assert.deepEqual(view.running.map((r) => r.name), ['Firefox']);
     assert.equal(view.running[0].target, undefined);
   } finally {

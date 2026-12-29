@@ -38,6 +38,10 @@ export interface CoinSettings {
   minutesPerCoin: number;
   /** Reading sites the family added to the built-in list. */
   readingSites: string[];
+  /** Real money the admin pays for one coin, in cents. 0 = no cash. */
+  centsPerCoin: number;
+  /** Most cash that can be asked for in seven days, in cents. 0 = no limit. */
+  weeklyCashLimitCents: number;
 }
 
 export interface TimeWindow {
@@ -176,6 +180,50 @@ export interface Purse {
   progressSeconds: number;
 }
 
+export interface Certificate {
+  kind: 'day' | 'week';
+  date: string;
+}
+
+/** Certificates for days on which coins were earned and none used. */
+export interface Savings {
+  /** Day certificates back to back, ending on `lastDay`. */
+  streak: number;
+  bestStreak: number;
+  lastDay: string;
+  days: number;
+  weeks: number;
+  /** The newest first. */
+  recent: Certificate[];
+  /** A certificate not yet announced on screen, or ''. */
+  news: string;
+}
+
+/** Coins handed in for money. The admin pays by hand: nothing here moves money. */
+export interface CashRequest {
+  id: string;
+  coins: number;
+  cents: number;
+  at: string;
+  /** The day it was asked on, so declining it that day undoes the spending. */
+  day: string;
+  status: 'waiting' | 'paid' | 'declined';
+}
+
+/** What has been done with coins since this was first counted. */
+export interface CoinTotals {
+  watched: number;
+  cashed: number;
+  paidCents: number;
+}
+
+/** The admin's own words to whoever uses the Mac. */
+export interface Note {
+  text: string;
+  sentAt: string;
+  shownAt: string | null;
+}
+
 export interface PendingQuestion {
   bundleId: string;
   name: string;
@@ -195,6 +243,10 @@ export interface State {
   downtime: Event[];
   coins: Purse;
   nudge: NudgeProgress;
+  savings: Savings;
+  cashRequests: CashRequest[];
+  totals: CoinTotals;
+  note: Note | null;
 }
 
 /** Apps where the kid makes things: allowed, and a coin a minute, from the start. */
@@ -230,7 +282,7 @@ export function defaultRules(): Rules {
 }
 
 export function defaultCoins(): CoinSettings {
-  return { minutesPerCoin: 3, readingSites: [] };
+  return { minutesPerCoin: 3, readingSites: [], centsPerCoin: 50, weeklyCashLimitCents: 1000 };
 }
 
 export function defaultMessages(): string[] {
@@ -280,6 +332,10 @@ export function defaultState(): State {
     downtime: [],
     coins: { balance: 0, progressSeconds: 0 },
     nudge: { funSeconds: 0, lastShownAt: null, next: 0 },
+    savings: { streak: 0, bestStreak: 0, lastDay: '', days: 0, weeks: 0, recent: [], news: '' },
+    cashRequests: [],
+    totals: { watched: 0, cashed: 0, paidCents: 0 },
+    note: null,
   };
 }
 

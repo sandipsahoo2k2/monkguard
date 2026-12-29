@@ -27,6 +27,8 @@ export interface EngineDeps {
   log: (message: string) => void;
   /** Shown the moment after every look, in free time too. Changes nothing. */
   nudger?: { look(snapshot: Snapshot): void };
+  /** Delivers waiting words to the screen, in free time too. */
+  courier?: { look(snapshot: Snapshot): void };
 }
 
 /**
@@ -104,6 +106,7 @@ export class Engine {
       this.publishLive(snapshot);
       this.expireStreak();
       this.deps.nudger?.look(snapshot);
+      this.deps.courier?.look(snapshot);
       return;
     }
     this.wasEnforcing = true;
@@ -115,6 +118,7 @@ export class Engine {
     this.recordFrontmostApp(snapshot);
     this.publishLive(snapshot);
     this.deps.nudger?.look(snapshot);
+    this.deps.courier?.look(snapshot);
   }
 
   // --- gathering -----------------------------------------------------------

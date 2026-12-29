@@ -176,6 +176,15 @@
     <div class="live" id="live"></div>
   </div>
 
+  <div class="card">
+    <div class="modeLabel">Send a message to this Mac</div>
+    <div class="row addSite" style="margin-top:0">
+      <input type="text" id="newNote" maxlength="120" placeholder="Write to your child" autocomplete="off">
+      <button class="on" id="sendNote" type="button">Send</button>
+    </div>
+    <div class="dim" id="noteLine"></div>
+  </div>
+
   <div id="pendingWrap"></div>
 
   <div class="card">
@@ -203,8 +212,19 @@
     <div class="modeLabel">Coins</div>
     <div class="coinBig"><b id="coinBalance">0</b> <span id="coinWord">coins</span></div>
     <div class="dim" id="coinLine"></div>
+    <div class="notice" id="cashAsked" style="margin-top:10px" hidden>
+      <div id="cashAskedText"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="good" style="flex:1" id="cashPaid" type="button">I paid it</button>
+        <button class="ghost" style="flex:1" id="cashDecline" type="button">Decline</button>
+      </div>
+    </div>
     <label class="field"><span>Good work for 1 coin<small>minutes of learning video or reading. 1 coin buys 1 minute of fun video. Apps and sites in Exceptions have their own time</small></span>
       <select id="minutesPerCoin"></select></label>
+    <label class="field"><span>Cash for 1 coin ($)<small>you pay by hand, 0 = no cash</small></span><input type="number" id="dollarsPerCoin" min="0" max="100" step="0.05"></label>
+    <label class="field"><span>Most cash a week ($)<small>0 = no limit</small></span><input type="number" id="weeklyDollars" min="0" max="10000" step="1"></label>
+    <div class="modeLabel" style="margin-top:14px">What your child does with coins</div>
+    <ul class="sites" id="coinHabits"></ul>
     <details>
       <summary>Reading sites</summary>
       <div id="readingList"></div>
@@ -583,9 +603,9 @@ function render() {
   document.getElementById('stateWhy').textContent = why;
 
   const actions = [];
-  let label = '', hint = '';
+  let actionsTitle = '', hint = '';
   if (focus) {
-    label = 'Pause blocking for';
+    actionsTitle = 'Pause blocking for';
     actions.push('<button id="free15">15 min</button>');
     actions.push('<button id="free60">1 hour</button>');
     actions.push('<button id="freeEvening">Until 10 PM</button>');
@@ -598,7 +618,7 @@ function render() {
   } else {
     actions.push('<button id="blockNow" class="ghost">Start blocking now</button>');
   }
-  document.getElementById('actionsLabel').textContent = label;
+  document.getElementById('actionsLabel').textContent = actionsTitle;
   document.getElementById('actionsHint').textContent = hint;
   document.getElementById('actions').innerHTML = actions.join('');
   wireActions();
@@ -669,6 +689,7 @@ function render() {
   }
   drawBlockedSites();
   renderCoins(d.coins);
+  drawNote(d.note);
   drawMessages();
   drawAllowed();
   document.getElementById('displayName').value = d.displayName || '';
@@ -694,7 +715,7 @@ function label(e) {
     blocked_browser_game: 'Stopped a game site', blocked_budget: 'Video time used up',
     forced_break: 'Break enforced', throttle: 'Watched too long in a row',
     app_warning: 'Warned before closing', app_quit: 'Closed an app',
-    app_force_quit: 'Force closed an app', admin_closed_tab: 'Closed a tab', coins_spent: 'Coins spent', reading_site_added: 'Reading site added', reading_site_removed: 'Reading site removed', verdict: 'Answered',
+    app_force_quit: 'Force closed an app', admin_closed_tab: 'Closed a tab', coins_spent: 'Coins spent', cash_asked: 'Cash asked', cash_paid: 'Cash paid', cash_declined: 'Cash declined', note_sent: 'Message sent', reading_site_added: 'Reading site added', reading_site_removed: 'Reading site removed', verdict: 'Answered',
     mode_changed: 'Mode changed to', temp_unlock: 'Blocking paused',
     temp_unlock_ended: 'Pause ended', service_downtime: 'MonkGuard was not running', port_changed: 'Admin page moved to', updated: 'MonkGuard updated', site_added: 'Blocked a site', site_removed: 'Unblocked a site', allowed_added: 'Added to the allowed list', allowed_removed: 'Removed from the allowed list',
     unreadable_browser: 'Closed a browser that cannot be checked', login_failed: 'Wrong PIN tried',
@@ -797,7 +818,66 @@ function renderCoins(coins) {
     select.value = String(coins.minutesPerCoin);
   }
   drawReadingSites();
+  drawCash(coins);
 }
+
+/** Cash asked for, what a coin is worth, and whether coins are watched, sold or kept. */
+function drawCash(coins) {
+  const asked = coins.waiting;
+  document.getElementById('cashAsked').hidden = !asked;
+  if (asked) {
+    document.getElementById('cashAskedText').textContent =
+      'Cash asked: $' + (asked.cents / 100).toFixed(2) + ' for ' + asked.coins + ' coins';
+    document.getElementById('cashPaid').onclick = () => decideCash(asked.id, true);
+    document.getElementById('cashDecline').onclick = () => decideCash(asked.id, false);
+  }
+  for (const [id, cents] of [['dollarsPerCoin', coins.centsPerCoin], ['weeklyDollars', coins.weeklyCashLimitCents]]) {
+    const field = document.getElementById(id);
+    if (document.activeElement !== field) field.value = String(cents / 100);
+  }
+  const { watched, cashed, paidCents } = coins.totals;
+  const kept = coins.balance;
+  const all = watched + cashed + kept;
+  const share = (n) => n + (n === 1 ? ' coin' : ' coins') + (all ? ' · ' + Math.round((n / all) * 100) + '%' : '');
+  const { streak, bestStreak, days, weeks } = coins.certificates;
+  document.getElementById('coinHabits').innerHTML = [
+    ['Watched video', share(watched)],
+    ['Took cash', share(cashed) + ' · $' + (paidCents / 100).toFixed(2) + ' paid'],
+    ['Still saved', share(kept)],
+    ['Saving streak', 'now ' + streak + ' · best ' + bestStreak + ' days'],
+    ['Certificates', days + ' Day · ' + weeks + ' Weekly'],
+  ].map(([what, how]) => '<li><span>' + what + '</span><span style="text-align:right">' + how + '</span></li>').join('');
+}
+
+async function decideCash(id, paid) {
+  data = await api('/api/cash-decision', { id, paid });
+  render(); toast(paid ? 'Marked as paid' : 'Coins given back');
+}
+
+for (const [id, key] of [['dollarsPerCoin', 'centsPerCoin'], ['weeklyDollars', 'weeklyCashLimitCents']]) {
+  document.getElementById(id).onchange = async (event) => {
+    const dollars = parseFloat(event.target.value);
+    if (!(dollars >= 0)) return;
+    data = await api('/api/coins', { [key]: Math.round(dollars * 100) });
+    event.target.blur(); render(); toast('Saved');
+  };
+}
+
+function drawNote(note) {
+  document.getElementById('noteLine').textContent = !note ? 'It pops up at the top right of the screen.'
+    : (note.shownAt ? 'Shown at ' + new Date(note.shownAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+      : 'Waiting until somebody is at the Mac') + ': ' + note.text;
+}
+
+async function sendNote() {
+  const box = document.getElementById('newNote');
+  if (!box.value.trim()) return;
+  data = await api('/api/note', { text: box.value });
+  box.value = '';
+  render(); toast('Sent');
+}
+document.getElementById('sendNote').onclick = sendNote;
+document.getElementById('newNote').onkeydown = (event) => { if (event.key === 'Enter') sendNote(); };
 
 document.getElementById('minutesPerCoin').onchange = async (event) => {
   data = await api('/api/coins', { minutesPerCoin: parseInt(event.target.value, 10) });

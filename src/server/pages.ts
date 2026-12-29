@@ -1,7 +1,10 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { dollars } from '../domain/cash.js';
 import { ReadingLink } from '../domain/readingSites.js';
+import { escapeHtml, plural } from './html.js';
+import { SavingsOffer, savingsSection } from './savingsPage.js';
 
 const WEB_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web');
 
@@ -21,16 +24,12 @@ function page(name: string): string {
 
 export const adminPage = (): string => page('admin.html');
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"]/g, (character) =>
-    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[character] ?? character));
-}
-
 const HEADLINES: Record<string, string> = {
   shorts: 'Reels and shorts are off right now',
   game: 'Games are off right now',
   budget: 'Video time is used up for now',
   break: 'Time for a short break',
+  coins: 'Your coins and certificates',
 };
 
 export interface CoinOffer {
@@ -44,9 +43,9 @@ export interface CoinOffer {
   canSpend: boolean;
   choices: number[];
   links: ReadingLink[];
+  /** Only for the Mac itself: null when somebody else is looking. */
+  saving: SavingsOffer | null;
 }
-
-const plural = (count: number, word: string): string => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 function spendButtons(offer: CoinOffer): string {
   if (!offer.canSpend) return '';
@@ -54,7 +53,16 @@ function spendButtons(offer: CoinOffer): string {
   const buttons = offer.choices.map((coins) =>
     `<button data-coins="${coins}">${plural(coins, 'coin')} &rarr; `
     + `${plural(coins, 'minute')}</button>`).join('');
-  return `<div class="buy">${buttons}</div><p id="coinMsg" class="msg"></p>`;
+  return `<div class="buy">${buttons}</div><p class="small">Using coins means no certificate today.</p>`
+    + `<p id="coinMsg" class="msg"></p>`;
+}
+
+/** What the coins are good for, saving first. Cash is named only when on offer. */
+function coinUses({ saving }: CoinOffer): string {
+  const cents = saving?.centsPerCoin ?? 0;
+  return `<ul class="uses"><li>&#127941;&nbsp; Keep them and earn certificates.</li>`
+    + (cents > 0 ? `<li>&#128181;&nbsp; Ask to exchange them for real money, ${dollars(cents)} a coin.</li>` : '')
+    + `<li>&#128218;&nbsp; Or watch a video and learn something.</li></ul>`;
 }
 
 /** The coin section of the block page: what is owned, and how to get more. */
@@ -69,7 +77,8 @@ function coinSection(offer: CoinOffer | null): string {
 
   return `<div class="card coins" id="coins">`
     + `<div class="count"><b id="balance">${offer.balance}</b> `
-    + `<span id="countWords">${offer.balance === 1 ? 'coin' : 'coins'} = ${plural(offer.balance, 'minute')} of fun video</span></div>`
+    + `<span id="countWords">${offer.balance === 1 ? 'coin' : 'coins'}</span></div>`
+    + coinUses(offer)
     + `<div class="stacks" id="stacks" data-balance="${offer.balance}"></div>`
     + `<div class="bar"><i style="width:${Math.round((done / step) * 100)}%"></i></div>`
     + `<p class="small">${plural(minutesLeft, 'more minute')} for your next coin. `
@@ -77,6 +86,7 @@ function coinSection(offer: CoinOffer | null): string {
     + `${offer.listEarns ? " Some apps on the family's list earn coins too." : ''}</p>`
     + spendButtons(offer)
     + `</div>`
+    + savingsSection(offer.saving)
     + `<div class="card"><h2>Read something and earn coins</h2><ul>${links}</ul>`
     + `<p class="small">Opening a page is not enough. Coins start after the first minute, while you keep `
     + `reading and scrolling. One page pays for up to 10 minutes a day.</p></div>`;

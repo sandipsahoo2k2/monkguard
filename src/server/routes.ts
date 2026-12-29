@@ -84,6 +84,8 @@ function applyRules(body: Record<string, unknown>, config: Config): void {
 
 const MAX_OWN_SITES = 200;
 const MOST_MINUTES_PER_COIN = 10;
+const MOST_CENTS_PER_COIN = 10_000;
+const MOST_CENTS_A_WEEK = 1_000_000;
 const MOST_MESSAGES = 20;
 const LONGEST_MESSAGE = 120;
 
@@ -125,7 +127,7 @@ function siteEditor(
  * One function per thing a parent can do. Each returns a status and a body; the
  * transport layer knows nothing about what any of them mean.
  */
-export function buildRoutes(store: FileStore, engine: Engine): Record<string, Route> {
+export function buildRoutes(store: FileStore, engine: Engine, wallet: Wallet): Record<string, Route> {
   const view = (): RouteResult => ({ status: 200, body: buildView(store, engine) });
 
   return {
@@ -192,11 +194,35 @@ export function buildRoutes(store: FileStore, engine: Engine): Record<string, Ro
     'POST /api/reading-sites': siteEditor(store, view, (config) => config.coins.readingSites,
       { added: 'reading_site_added', removed: 'reading_site_removed', toAdd: 'now earns coins', toRemove: 'no longer earns coins' }),
 
-    /** Minutes of good work that earn one coin: {minutesPerCoin: 0..10}. 0 switches coins off. */
+    /**
+     * What a coin costs and is worth: {minutesPerCoin: 0..10}, 0 switches coins off;
+     * {centsPerCoin}, 0 switches cash off; {weeklyCashLimitCents}, 0 = no limit.
+     */
     'POST /api/coins': (body) => {
-      store.update((config) => {
-        config.coins.minutesPerCoin = clamp(body.minutesPerCoin, 0, MOST_MINUTES_PER_COIN, config.coins.minutesPerCoin);
+      store.update(({ coins }) => {
+        coins.minutesPerCoin = clamp(body.minutesPerCoin, 0, MOST_MINUTES_PER_COIN, coins.minutesPerCoin);
+        coins.centsPerCoin = clamp(body.centsPerCoin, 0, MOST_CENTS_PER_COIN, coins.centsPerCoin);
+        coins.weeklyCashLimitCents = clamp(body.weeklyCashLimitCents, 0, MOST_CENTS_A_WEEK, coins.weeklyCashLimitCents);
       });
+      return view();
+    },
+
+    /** The admin's answer to a request for cash: {id, paid: true|false}. */
+    'POST /api/cash-decision': (body) => {
+      if (typeof body.paid !== 'boolean' || !wallet.decideCash(String(body.id), body.paid)) {
+        return { status: 400, body: { error: 'That request is no longer waiting.' } };
+      }
+      return view();
+    },
+
+    /** Words for the screen of this Mac, shown once somebody is at it: {text}. */
+    'POST /api/note': (body) => {
+      const text = typeof body.text === 'string' ? body.text.trim().slice(0, LONGEST_MESSAGE) : '';
+      if (!text) return { status: 400, body: { error: 'Write a message first.' } };
+      store.stateView.update((state) => {
+        state.note = { text, sentAt: new Date().toISOString(), shownAt: null };
+      });
+      store.appendEvent({ kind: 'note_sent', subject: text, detail: 'sent from the admin page' });
       return view();
     },
 
@@ -338,6 +364,10 @@ export function buildKidRoutes(wallet: Wallet): Record<string, Route> {
   return {
     'POST /api/spend': (body) => {
       const result = wallet.spend(Number(body.coins));
+      return { status: result.ok ? 200 : 400, body: result };
+    },
+    'POST /api/cash': (body) => {
+      const result = wallet.askCash(Number(body.coins));
       return { status: result.ok ? 200 : 400, body: result };
     },
   };

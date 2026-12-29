@@ -1,5 +1,6 @@
 import { listEarnsCoins } from '../domain/allowed.js';
 import { coinsOn } from '../domain/coins.js';
+import { currentStreak } from '../domain/savings.js';
 import { MenuStatus } from '../domain/ports.js';
 import { funSeconds, zoneEnd } from '../domain/videoZones.js';
 import { Config, State } from '../domain/types.js';
@@ -32,5 +33,12 @@ export function coinsStatus(config: Config, state: State, now = new Date()): Men
   lines.push(`1 coin for every ${plural(coins.minutesPerCoin, 'minute')} of learning or reading`);
   if (listEarnsCoins(config.rules)) lines.push("Some apps on the family's list earn coins too");
 
-  return { title: `🧘 ${state.coins.balance}`, lines };
+  const streak = currentStreak(state.savings, state.today.day);
+  if (streak > 0) lines.push(`Saving streak: ${plural(streak, 'day')}`);
+
+  return {
+    title: `🧘 ${state.coins.balance}`,
+    lines,
+    link: { label: 'My coins and certificates…', url: `http://127.0.0.1:${config.serverPort}/coins` },
+  };
 }

@@ -54,10 +54,10 @@ app.run;
 }
 
 export const macToaster: Toaster = {
-  show(message) {
+  show(message, seconds) {
     const child = spawn('/usr/bin/osascript', ['-l', 'JavaScript', '-'], { stdio: ['pipe', 'ignore', 'ignore'] });
     child.on('error', () => undefined);
-    child.stdin.end(toastScript(message));
+    child.stdin.end(toastScript(message, seconds));
     child.unref();
   },
 };

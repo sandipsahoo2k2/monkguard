@@ -40,6 +40,15 @@
                   border-radius: 12px; padding: 10px 16px; cursor: pointer; }
   .coins button:disabled { opacity: .5; cursor: default; }
   .msg { min-height: 1.4em; margin-top: 12px; }
+  .uses { text-align: center; margin: 6px 0 4px; }
+  .uses li { border: 0; padding: 2px; font-size: 15px; }
+  .note { color: #eef2f7; font-size: 18px; text-align: left; overflow-wrap: anywhere; }
+  .certs { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 12px; }
+  .cert { width: 128px; border: 2px double #8a7a45; border-radius: 10px; padding: 10px 6px; }
+  .cert.week { border-color: #ffd45a; background: #241f10; }
+  .cert span { display: block; font-size: 26px; }
+  .cert b { display: block; font-size: 13px; }
+  .cert small { color: #93a0b1; }
   footer { margin-top: 24px; color: #5c6a7c; font-size: 12px; }
 </style>
 </head>
@@ -84,6 +93,26 @@
     document.addEventListener('visibilitychange', () => { if (!document.hidden && !spent) location.reload(); });
   }
 
+  const cash = document.getElementById('cash');
+  if (cash) cash.addEventListener('click', async (event) => {
+    const coins = Number(event.target.dataset && event.target.dataset.cash);
+    if (!coins) return;
+    const buttons = cash.querySelectorAll('button');
+    buttons.forEach((b) => { b.disabled = true; });
+    const message = document.getElementById('cashMsg');
+    try {
+      const answer = await fetch('/api/cash', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ coins }),
+      });
+      if (answer.ok) return location.reload();
+      message.textContent = (await answer.json()).error || 'That did not work.';
+    } catch (error) {
+      message.textContent = 'That did not work.';
+    }
+    buttons.forEach((b) => { b.disabled = false; });
+  });
+
   if (box) box.addEventListener('click', async (event) => {
     const coins = Number(event.target.dataset && event.target.dataset.coins);
     if (!coins) return;
@@ -100,8 +129,7 @@
       if (!answer.ok) { message.textContent = result.error || 'That did not work.'; setDisabled(false); return; }
       spent = true;
       document.getElementById('balance').textContent = result.balance;
-      document.getElementById('countWords').textContent = (result.balance === 1 ? 'coin' : 'coins')
-        + ' = ' + result.balance + (result.balance === 1 ? ' minute' : ' minutes') + ' of fun video';
+      document.getElementById('countWords').textContent = result.balance === 1 ? 'coin' : 'coins';
       drawStacks(result.balance);
       message.innerHTML = 'Done: ' + result.minutes + ' more minutes. ';
       const back = document.createElement('button');

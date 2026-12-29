@@ -3,6 +3,8 @@ import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
 import { Engine } from '../app/engine.js';
 import { listEarnsCoins } from '../domain/allowed.js';
+import { cashChoices, cashRoomCents } from '../domain/cash.js';
+import { currentStreak } from '../domain/savings.js';
 import { coinsOn, spendChoices } from '../domain/coins.js';
 import { readingLinks } from '../domain/readingSites.js';
 import { Wallet } from '../domain/ports.js';
@@ -15,6 +17,7 @@ import { FileStore, log } from '../infra/store.js';
 import { publicFile } from './appFiles.js';
 import { adminPage, blockedPage, CoinOffer } from './pages.js';
 import { buildKidRoutes, buildRoutes } from './routes.js';
+import { SavingsOffer } from './savingsPage.js';
 
 const TOKEN_LIFETIME_MS = 14 * 86_400_000;
 const MAX_LOGIN_ATTEMPTS = 8;          // per device
@@ -51,7 +54,7 @@ export class AdminServer {
   private server: Server | null = null;
 
   constructor(private readonly store: FileStore, engine: Engine, wallet: Wallet) {
-    this.routes = buildRoutes(store, engine);
+    this.routes = buildRoutes(store, engine, wallet);
     this.kidRoutes = buildKidRoutes(wallet);
   }
 
@@ -141,7 +144,13 @@ export class AdminServer {
         url.searchParams.get('detail') ?? '',
         url.searchParams.get('until') ?? '',
         this.store.get().blockPageNote,
-        reason === 'budget' || reason === 'break' ? this.coinOffer(reason === 'budget') : null,
+        reason === 'budget' || reason === 'break' ? this.coinOffer(reason === 'budget', isLoopback(client)) : null,
+      ));
+    }
+    // The same coins and certificates, opened from the menu bar.
+    if (key === 'GET /coins') {
+      return this.sendHtml(response, blockedPage(
+        'coins', '', '', this.store.get().blockPageNote, this.coinOffer(false, isLoopback(client)),
       ));
     }
 
@@ -149,7 +158,7 @@ export class AdminServer {
     // from this Mac: a phone on the wifi cannot spend them.
     const kidRoute = this.kidRoutes[key];
     if (kidRoute) {
-      if (!isLoopback(client)) return this.refuse(response, 'Coins can only be spent on the Mac itself.');
+      if (!isLoopback(client)) return this.refuse(response, 'Coins can only be used on the Mac itself.');
       const result = await kidRoute(await AdminServer.readBody(request));
       return this.sendJson(response, result.status, result.body);
     }
@@ -173,7 +182,7 @@ export class AdminServer {
   }
 
   /** What the block page offers once today's fun video is used up. */
-  private coinOffer(canSpend: boolean): CoinOffer | null {
+  private coinOffer(canSpend: boolean, onTheMac: boolean): CoinOffer | null {
     const { coins } = this.store.get();
     if (!coinsOn(coins)) return null;
     const { balance, progressSeconds } = this.store.stateView.get().coins;
@@ -185,6 +194,24 @@ export class AdminServer {
       canSpend,
       choices: canSpend ? spendChoices(balance) : [],
       links: readingLinks(coins.readingSites),
+      saving: onTheMac ? this.savingsOffer() : null,
+    };
+  }
+
+  private savingsOffer(): SavingsOffer {
+    const { centsPerCoin, weeklyCashLimitCents } = this.store.get().coins;
+    const { savings, today, coins, cashRequests, note } = this.store.stateView.get();
+    const room = cashRoomCents(cashRequests, weeklyCashLimitCents, new Date());
+    return {
+      note: note?.text ?? '',
+      savings,
+      streak: currentStreak(savings, today.day),
+      earnedToday: today.coinsEarned,
+      spentToday: today.coinsSpent,
+      centsPerCoin,
+      balance: coins.balance,
+      waiting: cashRequests.find((request) => request.status === 'waiting') ?? null,
+      choices: cashChoices(coins.balance, centsPerCoin, room),
     };
   }
 
