@@ -191,6 +191,9 @@ When the day's fun video is used up, your child can spend coins there on more mi
 A small 🧘 counter in the menu bar shows the balance; it has no Quit entry. Coins never
 buy reels, games or breaks, and a paused video earns nothing.
 
+**Making things pays 1:1.** Every minute in Claude or Antigravity, while typing or
+moving the mouse, earns a whole coin, whatever the number above is set to.
+
 Visiting a page is not enough. Front pages and searches never count, a page pays
 nothing for its first minute, counting stops after a minute without scrolling or
 typing, and one page pays for at most 10 minutes a day. It cannot tell whether your

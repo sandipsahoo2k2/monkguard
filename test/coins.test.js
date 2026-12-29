@@ -19,7 +19,7 @@ import { FileStore } from '../dist/infra/store.js';
 import { MenuBar, helperScript } from '../dist/platform/macos/menuBar.js';
 import { parseIdleSeconds } from '../dist/platform/macos/probes.js';
 import { buildKidRoutes, buildRoutes } from '../dist/server/routes.js';
-import { classified, configWith, snapshot, tab, at, FixedClock } from './helpers.js';
+import { app, classified, configWith, snapshot, tab, at, FixedClock } from './helpers.js';
 
 const purse = (balance = 0, progressSeconds = 0) => ({ balance, progressSeconds });
 
@@ -108,6 +108,18 @@ test('reading an article counts while the kid is at the keyboard and stops when 
   assert.deepEqual(reads(snapshot({ tabs: [moon()], idleSeconds: 30 })),
     [{ type: 'read', page: 'en.wikipedia.org/wiki/moon', seconds: 5 }]);
   assert.equal(reads(snapshot({ tabs: [moon()], idleSeconds: 90 })).length, 0);
+});
+
+test('a minute in a creative app earns a coin, whatever a coin costs elsewhere', () => {
+  const config = configWith({ coins: { ...configWith().coins, minutesPerCoin: 3 } });
+  const front = (bundleId) => ({ app: app({ bundleId, frontmost: true }), judgement: { verdict: 'notGame', score: 0, reasons: [] } });
+  const run = (bundleId, idleSeconds = 0) => earnCoinsRule.evaluate(snapshot({ config, front: front(bundleId), idleSeconds }));
+  for (const bundleId of ['com.anthropic.claudefordesktop', 'com.google.antigravity', 'com.google.antigravity-ide']) {
+    const [action] = run(bundleId);
+    assert.equal(earn({ balance: 0, progressSeconds: 0 }, action.seconds * 12, 3).earned, 1, bundleId);
+  }
+  assert.equal(run('com.example.app').length, 0);
+  assert.equal(run('com.anthropic.claudefordesktop', 90).length, 0);
 });
 
 test('front pages, searches and menus are not something being read', () => {
@@ -280,6 +292,7 @@ test('the menu bar shows a monk and the coins, with where they came from', () =>
     '12 coins',
     'Earned today: 8 · Spent today: 3',
     '1 coin for every 3 minutes of learning or reading',
+    '1 coin for every minute in Claude or Antigravity',
   ]);
 });
 

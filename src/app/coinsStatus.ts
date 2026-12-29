@@ -29,6 +29,7 @@ export function coinsStatus(config: Config, state: State, now = new Date()): Men
     lines.push(`Fun video left ${when}: ${plural(Math.max(0, Math.ceil(leftSeconds / 60)), 'minute')}`);
   }
   lines.push(`1 coin for every ${plural(coins.minutesPerCoin, 'minute')} of learning or reading`);
+  lines.push('1 coin for every minute in Claude or Antigravity');
 
   return { title: `🧘 ${state.coins.balance}`, lines };
 }

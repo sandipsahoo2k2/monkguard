@@ -71,7 +71,7 @@ function coinSection(offer: CoinOffer | null): string {
     + `<div class="stacks" id="stacks" data-balance="${offer.balance}"></div>`
     + `<div class="bar"><i style="width:${Math.round((done / step) * 100)}%"></i></div>`
     + `<p class="small">${plural(minutesLeft, 'more minute')} for your next coin. `
-    + `1 coin every ${plural(offer.minutesPerCoin, 'minute')} of learning video or reading.</p>`
+    + `1 coin every ${plural(offer.minutesPerCoin, 'minute')} of learning video or reading, or 1 coin a minute in Claude or Antigravity.</p>`
     + spendButtons(offer)
     + `</div>`
     + `<div class="card"><h2>Read something and earn coins</h2><ul>${links}</ul>`
